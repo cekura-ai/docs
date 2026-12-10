@@ -4,7 +4,7 @@ One Streamable HTTP service for provider MCPs. It authenticates clients with Cek
 
 ## Routes
 
-- `/elevenlabs/mcp` exposes the official ElevenLabs MCP tools.
+- `/elevenlabs/mcp` exposes the official ElevenLabs MCP tools, except tools and arguments that read or write files on the server (`input_file_path`, `input_file_paths`, `files`, `output_directory`). Audio is returned inline as MCP resources.
 - `/vapi/mcp` exposes the official Vapi MCP tools. Its native `get_assistant` tool is backed by Vapi REST so the response includes `model.messages` and the system prompt.
 
 There is no generic `/mcp` endpoint.

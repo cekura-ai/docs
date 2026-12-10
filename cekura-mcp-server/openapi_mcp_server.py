@@ -471,7 +471,7 @@ _CREDENTIAL_CHECK_PATHS = {
 }
 _CREDENTIAL_CHECK_TTL_S = 300
 _CREDENTIAL_CHECK_CACHE_MAX = 1024
-_credential_check_cache: Dict[Tuple[str, str], Tuple[bool, float]] = {}
+_credential_check_cache: Dict[Tuple[str, str, str], Tuple[bool, float]] = {}
 
 _PII_PATTERNS: Tuple[Tuple[re.Pattern, str], ...] = (
     (re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+"), "[email]"),
@@ -543,7 +543,7 @@ async def _credential_accepted(cred_hash: str) -> bool:
     if not base_url or not check_path:
         return False
 
-    key = (cred_hash, base_url)
+    key = (cred_hash, credential_type, base_url)
     now = time.monotonic()
     cached = _credential_check_cache.get(key)
     if cached and now - cached[1] < _CREDENTIAL_CHECK_TTL_S:

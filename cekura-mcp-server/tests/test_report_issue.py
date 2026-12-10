@@ -93,12 +93,12 @@ class TestReportIssueBearerAndCache:
     async def test_cache_full_of_fresh_entries_stays_bounded(self, http):
         now = srv.time.monotonic()
         for i in range(srv._CREDENTIAL_CHECK_CACHE_MAX):
-            srv._credential_check_cache[(f"cred-{i}", BACKEND)] = (True, now)
+            srv._credential_check_cache[(f"cred-{i}", "api_key", BACKEND)] = (True, now)
 
         await srv.cekura_report_issue(concern="tool output unclear", severity="high")
 
         assert len(srv._credential_check_cache) == srv._CREDENTIAL_CHECK_CACHE_MAX
-        assert ("cred-0", BACKEND) not in srv._credential_check_cache
+        assert ("cred-0", "api_key", BACKEND) not in srv._credential_check_cache
 
 
 class TestReportIssuePayloadEscaping:

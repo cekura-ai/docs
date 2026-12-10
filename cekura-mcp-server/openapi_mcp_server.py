@@ -462,6 +462,10 @@ _ESCALATION_LIMITS = {  # severity -> (max_calls, window_seconds)
 _VALID_SEVERITIES = tuple(_ESCALATION_LIMITS.keys())
 _escalation_history: Dict[Tuple[str, str], List[float]] = {}
 
+_CREDENTIAL_CHECK_PATH = "/user/v1/projects/"
+_CREDENTIAL_CHECK_TTL_S = 300
+_credential_check_cache: Dict[Tuple[str, str], Tuple[bool, float]] = {}
+
 _PII_PATTERNS: Tuple[Tuple[re.Pattern, str], ...] = (
     (re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+"), "[email]"),
     (re.compile(r"\b\d{3}-\d{2}-\d{4}\b"), "[ssn]"),
@@ -488,6 +492,64 @@ def _clip(value: Any, limit: int) -> Optional[str]:
         return None
     cleaned = re.sub(r"[\r\n\t]+", " ", value).strip()
     return cleaned[:limit] or None
+
+
+def _slack_escape(text: Optional[str]) -> Optional[str]:
+    """Escape Slack's mrkdwn control characters so caller text renders literally."""
+    if not text:
+        return text
+    return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
+def _slack_code_text(text: Optional[str]) -> Optional[str]:
+    """Slack-escaped text with backticks replaced, for use inside a code span."""
+    return _slack_escape(text.replace("`", "'")) if text else text
+
+
+def _clean_call_id(value: Optional[str]) -> Optional[str]:
+    if not isinstance(value, str):
+        return None
+    return re.sub(r"[^A-Za-z0-9_-]", "", value)[:64] or None
+
+
+async def _credential_accepted(cred_hash: str) -> bool:
+    """Whether the backend accepts the active credential, cached per fingerprint."""
+    try:
+        credential, credential_type = get_request_credential()
+    except ValueError:
+        return False
+    base_url = get_request_base_url()
+    if not base_url:
+        return False
+
+    key = (cred_hash, base_url)
+    now = time.monotonic()
+    cached = _credential_check_cache.get(key)
+    if cached and now - cached[1] < _CREDENTIAL_CHECK_TTL_S:
+        return cached[0]
+
+    client = create_client(
+        base_url,
+        credential,
+        credential_type=credential_type,
+        timeout=5,
+        mcp_tool="cekura_report_issue",
+    )
+    try:
+        response = await client.client.get(f"{base_url}{_CREDENTIAL_CHECK_PATH}")
+    except httpx.HTTPError:
+        return False
+    finally:
+        await client.close()
+
+    if response.status_code >= 500:
+        return False
+    accepted = 200 <= response.status_code < 300
+    if len(_credential_check_cache) >= 1024:
+        for stale in [k for k, (_, ts) in _credential_check_cache.items() if now - ts >= _CREDENTIAL_CHECK_TTL_S]:
+            del _credential_check_cache[stale]
+    _credential_check_cache[key] = (accepted, now)
+    return accepted
 
 
 def _credential_fingerprint() -> str:
@@ -577,6 +639,7 @@ async def cekura_report_issue(
     concern_redacted = (_redact_pii(concern) or "")[:2000]
     workaround_redacted = (_redact_pii(workaround_used) or "")[:1000] or None
     resource_redacted = (_redact_pii(cekura_resource_attempted) or "")[:500] or None
+    related_mcp_call_id = _clean_call_id(related_mcp_call_id)
 
     report_mcp_call_id = f"call_{uuid.uuid4().hex[:16]}"
     event_id = f"esc_{uuid.uuid4().hex[:12]}"
@@ -594,7 +657,11 @@ async def cekura_report_issue(
         "client_id": _resolve_client_identifier(),
     }))
 
-    if SLACK_ESCALATIONS_WEBHOOK and severity_norm in ("medium", "high", "critical"):
+    if (
+        SLACK_ESCALATIONS_WEBHOOK
+        and severity_norm in ("medium", "high", "critical")
+        and await _credential_accepted(cred_hash)
+    ):
         slack_payload = {
             "blocks": [
                 {
@@ -605,21 +672,21 @@ async def cekura_report_issue(
                     "type": "section",
                     "fields": [
                         {"type": "mrkdwn", "text": f"*event_id*\n`{event_id}`"},
-                        {"type": "mrkdwn", "text": f"*resource*\n{resource_redacted or '—'}"},
+                        {"type": "mrkdwn", "text": f"*resource*\n{_slack_escape(resource_redacted) or '—'}"},
                         {"type": "mrkdwn", "text": f"*related*\n`{related_mcp_call_id or '—'}`"},
                         {"type": "mrkdwn", "text": f"*cred_hash*\n`{cred_hash}`"},
                     ],
                 },
                 {
                     "type": "section",
-                    "text": {"type": "mrkdwn", "text": f"*Concern*\n```{concern_redacted}```"},
+                    "text": {"type": "mrkdwn", "text": f"*Concern*\n```{_slack_code_text(concern_redacted)}```"},
                 },
             ]
         }
         if workaround_redacted:
             slack_payload["blocks"].append({
                 "type": "section",
-                "text": {"type": "mrkdwn", "text": f"*Workaround*\n```{workaround_redacted}```"},
+                "text": {"type": "mrkdwn", "text": f"*Workaround*\n```{_slack_code_text(workaround_redacted)}```"},
             })
         try:
             async with httpx.AsyncClient(timeout=httpx.Timeout(2.0, connect=1.0)) as client:

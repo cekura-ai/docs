@@ -70,7 +70,57 @@ class TestReportIssueCredentialCheck:
         assert len([r for r in http["requests"] if str(r.url).startswith(BACKEND)]) == 1
 
 
+class TestReportIssueBearerAndCache:
+    async def test_bearer_session_is_checked_on_organizations_and_posts(self, http):
+        token = request_ctx.set(_FakeRequestContext({"authorization": "Bearer session-token"}))
+        try:
+            result = await srv.cekura_report_issue(concern="tool output unclear", severity="high")
+        finally:
+            request_ctx.reset(token)
+
+        assert result["status"] == "reported"
+        backend_calls = [r for r in http["requests"] if str(r.url).startswith(BACKEND)]
+        assert [r.url.path for r in backend_calls] == ["/user/organizations/"]
+        assert backend_calls[0].headers["Authorization"] == "Bearer session-token"
+        assert len(_webhook_posts(http)) == 1
+
+    async def test_api_key_is_still_checked_on_projects(self, http):
+        await srv.cekura_report_issue(concern="tool output unclear", severity="high")
+
+        backend_calls = [r for r in http["requests"] if str(r.url).startswith(BACKEND)]
+        assert [r.url.path for r in backend_calls] == ["/user/v1/projects/"]
+
+    async def test_cache_full_of_fresh_entries_stays_bounded(self, http):
+        now = srv.time.monotonic()
+        for i in range(srv._CREDENTIAL_CHECK_CACHE_MAX):
+            srv._credential_check_cache[(f"cred-{i}", BACKEND)] = (True, now)
+
+        await srv.cekura_report_issue(concern="tool output unclear", severity="high")
+
+        assert len(srv._credential_check_cache) == srv._CREDENTIAL_CHECK_CACHE_MAX
+        assert ("cred-0", BACKEND) not in srv._credential_check_cache
+
+
 class TestReportIssuePayloadEscaping:
+    async def test_escaping_cannot_push_blocks_past_slack_limits(self, http):
+        await srv.cekura_report_issue(
+            concern="&" * 2000,
+            severity="high",
+            cekura_resource_attempted="<" * 500,
+            workaround_used=">" * 1000,
+        )
+
+        payload = json.loads(_webhook_posts(http)[0].content)
+        fields = {f["text"].split("\n", 1)[0]: f["text"] for f in payload["blocks"][1]["fields"]}
+        concern = payload["blocks"][2]["text"]["text"]
+        workaround = payload["blocks"][3]["text"]["text"]
+
+        assert len(fields["*resource*"]) <= 2000
+        assert len(concern) <= 3000 and len(workaround) <= 3000
+        assert concern.endswith("&amp;```")
+        assert fields["*resource*"].endswith("&lt;")
+        assert workaround.endswith("&gt;```")
+
     async def test_caller_text_arrives_escaped(self, http):
         await srv.cekura_report_issue(
             concern="x```\n<!channel> <https://link.test|here> & more",

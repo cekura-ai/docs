@@ -462,8 +462,15 @@ _ESCALATION_LIMITS = {  # severity -> (max_calls, window_seconds)
 _VALID_SEVERITIES = tuple(_ESCALATION_LIMITS.keys())
 _escalation_history: Dict[Tuple[str, str], List[float]] = {}
 
-_CREDENTIAL_CHECK_PATH = "/user/v1/projects/"
+# A cheap authenticated read per credential type. API keys are scoped to an
+# organization or project and can list projects; a user session lists its
+# organizations (listing projects needs an organization or project filter).
+_CREDENTIAL_CHECK_PATHS = {
+    "api_key": "/user/v1/projects/",
+    "bearer": "/user/organizations/",
+}
 _CREDENTIAL_CHECK_TTL_S = 300
+_CREDENTIAL_CHECK_CACHE_MAX = 1024
 _credential_check_cache: Dict[Tuple[str, str], Tuple[bool, float]] = {}
 
 _PII_PATTERNS: Tuple[Tuple[re.Pattern, str], ...] = (
@@ -506,6 +513,19 @@ def _slack_code_text(text: Optional[str]) -> Optional[str]:
     return _slack_escape(text.replace("`", "'")) if text else text
 
 
+def _clip_escaped(text: Optional[str], limit: int) -> Optional[str]:
+    """Cap already-escaped text at ``limit`` characters without splitting an
+    ``&amp;``/``&lt;``/``&gt;`` entity, so escaping cannot push a block past
+    Slack's size limits."""
+    if not text or len(text) <= limit:
+        return text
+    clipped = text[:limit]
+    amp = clipped.rfind("&")
+    if amp != -1 and ";" not in clipped[amp:]:
+        clipped = clipped[:amp]
+    return clipped
+
+
 def _clean_call_id(value: Optional[str]) -> Optional[str]:
     if not isinstance(value, str):
         return None
@@ -518,8 +538,9 @@ async def _credential_accepted(cred_hash: str) -> bool:
         credential, credential_type = get_request_credential()
     except ValueError:
         return False
+    check_path = _CREDENTIAL_CHECK_PATHS.get(credential_type)
     base_url = get_request_base_url()
-    if not base_url:
+    if not base_url or not check_path:
         return False
 
     key = (cred_hash, base_url)
@@ -536,7 +557,7 @@ async def _credential_accepted(cred_hash: str) -> bool:
         mcp_tool="cekura_report_issue",
     )
     try:
-        response = await client.client.get(f"{base_url}{_CREDENTIAL_CHECK_PATH}")
+        response = await client.client.get(f"{base_url}{check_path}")
     except httpx.HTTPError:
         return False
     finally:
@@ -545,9 +566,12 @@ async def _credential_accepted(cred_hash: str) -> bool:
     if response.status_code >= 500:
         return False
     accepted = 200 <= response.status_code < 300
-    if len(_credential_check_cache) >= 1024:
+    if len(_credential_check_cache) >= _CREDENTIAL_CHECK_CACHE_MAX:
         for stale in [k for k, (_, ts) in _credential_check_cache.items() if now - ts >= _CREDENTIAL_CHECK_TTL_S]:
             del _credential_check_cache[stale]
+        # Still full of fresh entries: drop the oldest so the cache stays bounded.
+        while len(_credential_check_cache) >= _CREDENTIAL_CHECK_CACHE_MAX:
+            del _credential_check_cache[next(iter(_credential_check_cache))]
     _credential_check_cache[key] = (accepted, now)
     return accepted
 
@@ -672,21 +696,21 @@ async def cekura_report_issue(
                     "type": "section",
                     "fields": [
                         {"type": "mrkdwn", "text": f"*event_id*\n`{event_id}`"},
-                        {"type": "mrkdwn", "text": f"*resource*\n{_slack_escape(resource_redacted) or '—'}"},
+                        {"type": "mrkdwn", "text": f"*resource*\n{_clip_escaped(_slack_escape(resource_redacted), 500) or '—'}"},
                         {"type": "mrkdwn", "text": f"*related*\n`{related_mcp_call_id or '—'}`"},
                         {"type": "mrkdwn", "text": f"*cred_hash*\n`{cred_hash}`"},
                     ],
                 },
                 {
                     "type": "section",
-                    "text": {"type": "mrkdwn", "text": f"*Concern*\n```{_slack_code_text(concern_redacted)}```"},
+                    "text": {"type": "mrkdwn", "text": f"*Concern*\n```{_clip_escaped(_slack_code_text(concern_redacted), 2000)}```"},
                 },
             ]
         }
         if workaround_redacted:
             slack_payload["blocks"].append({
                 "type": "section",
-                "text": {"type": "mrkdwn", "text": f"*Workaround*\n```{_slack_code_text(workaround_redacted)}```"},
+                "text": {"type": "mrkdwn", "text": f"*Workaround*\n```{_clip_escaped(_slack_code_text(workaround_redacted), 1000)}```"},
             })
         try:
             async with httpx.AsyncClient(timeout=httpx.Timeout(2.0, connect=1.0)) as client:

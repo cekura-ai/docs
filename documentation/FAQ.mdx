@@ -704,7 +704,11 @@ Omit `language` for the full catalog. Pass the id you pick as `voice_id` on the 
 The `accent` field on a personality is a **read-only label derived from its voice** — it is not a setting. Speech is synthesised from `voice_id` alone, so setting an accent value would not change how the call sounds. To test a different accent, choose a voice that has it.
 </Note>
 
-If none of the catalog voices has the accent, language or timbre you need, the catalog is not a hard limit — Cekura can add voices on request. Reach out at **support@cekura.ai** or via your dedicated Slack support channel with what you need.
+If none of the catalog voices has the accent, language or timbre you need, the catalog is not a hard limit — Cekura can add voices on request. Reach out at **support@cekura.ai** or via your dedicated Slack support channel with the voice names, their Voice IDs, and the provider (`11labs` or `cartesia`).
+
+Voice IDs from the ElevenLabs Voice Library or from your own ElevenLabs account **cannot be entered in the personality form without prior registration** — Cekura provisions backend TTS access to each voice before it can be used as a testing-agent voice, so the voice must be registered first. Some Voice Library voices have API restrictions set by their creator and cannot be added; if one cannot be registered, the team will let you know so you can choose a replacement. Some voices have live moderation enabled, which is generally not a blocker for testing. There is no limit on the number of voices you can request per account.
+
+Self-service import of Voice Library IDs without a support request is not currently on the roadmap.
 
 ### How Personalities Work
 By default, every test case (evaluator) you create has a specific personality attached to it. However, you do not need to manually edit each evaluator to test different voices. Instead, you can use the **Personality Override** feature during runtime to test the same scenario across multiple profiles.
@@ -1258,6 +1262,20 @@ By default, the Testing Agent often uses an LLM to generate responses based on t
 Latency can occasionally be affected by intermittent performance issues with transcribers or LLM providers. While Cekura works to accommodate these spikes within your configured wait times, using deterministic evaluators (Fixed Messages) is the most effective way to ensure the agent stays within the timing requirements of your silence detection system.
 
 If you continue to see latency that significantly exceeds your configured settings, please provide specific **Run IDs** or **Call IDs** to the support team for a detailed trace analysis.
+
+## How can I prevent the Testing Agent from repeatedly interrupting or barging into my main agent during an evaluation?
+
+If the Testing Agent appears to cut off or interrupt the main agent before it finishes speaking, the cause is usually one of two things: an Interruption Level setting that makes the testing agent speak over the main agent aggressively, or the main agent stopping mid-turn when the testing agent emits a short backchannel cue ("Okay", "mm-hmm"). Because pre-defined personalities cannot be edited directly, fork the personality first (Agent settings → Personality → Fork), then work through these settings:
+
+1. **Clear or lower the Interruption Level** in the forked personality's Advanced Settings. When an Interruption Level preset is active, the Start Speaking Plan's Wait Seconds field is ignored — adjusting Wait Seconds has no effect until the preset is cleared.
+
+2. **Turn Backchanneling off** (or reduce it from Frequent to Occasional). When Backchanneling is on, the testing agent emits short listening cues mid-turn; a main agent that stops speaking in response to these cues can make the interaction look like barge-in even when the interruption timing is correct. See [Creating Custom Personalities — Advanced settings](/documentation/advanced/creating-custom-personalities#advanced-settings).
+
+3. **Adjust Start Wait Seconds** in the personality's Start Speaking Plan. With no Interruption Level preset active, this controls how long the testing agent waits after detecting end-of-turn before it speaks. Try values in the 0.5–2 second range to find the timing that fits your agent's natural turn-taking cadence.
+
+4. **Use Conditional Actions with `<silence>` tags** for evaluator steps where the main agent needs uninterrupted time. A `<silence time="Xs"/>` tag in a [Conditional Action](/documentation/key-concepts/evaluators/conditional-actions) holds the testing agent quiet for the specified duration, preventing premature responses to specific main-agent phrases.
+
+If the problem is the Testing Agent responding too slowly (delays of 4–6 seconds) rather than too early, see [How can I reduce high response latency in the Testing Agent?](/documentation/FAQ#how-can-i-reduce-high-response-latency-4-6-seconds-in-the-testing-agent-to-prevent-issues-with-silence-detection-systems)
 
 ## Which LLM and TTS providers are commonly used in production voice agents?
 

@@ -292,18 +292,6 @@ do not validate the key's organization. Other hostnames continue to use
 
 ## Authentication
 
-Every MCP protocol request validates its current credential before returning
-responses or tool schemas. Invalid credentials receive HTTP 401; if validation
-is unavailable, requests receive HTTP 503 and may be retried. OAuth discovery
-and health endpoints remain public. Resource access is still authorized on each
-tool invocation.
-
-Deploy the API's `/user/mcp/auth-check/` endpoint in each region before deploying
-this server. It must return HTTP 204 for valid API keys and supported user tokens,
-and reject invalid credentials without returning account data. A missing or
-unavailable endpoint fails closed. This adds one small validation request per
-MCP request; monitor 401/503 rates and latency during a regional rollout.
-
 API keys are **required** via the `X-CEKURA-API-KEY` HTTP header. The server:
 
 - ✅ Accepts API keys from headers only

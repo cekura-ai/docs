@@ -44,7 +44,11 @@ def list_tools(client, headers=None, method="tools/list"):
     http, _ = client
     return http.post(
         "/mcp", headers={"Accept": "application/json, text/event-stream", **(headers or {})},
-        json={"jsonrpc": "2.0", "id": 1, "method": method, "params": {}},
+        json={"jsonrpc": "2.0", "id": 1, "method": method, "params": (
+            {"protocolVersion": "2024-11-05", "capabilities": {},
+             "clientInfo": {"name": "auth-regression-test", "version": "1.0"}}
+            if method == "initialize" else {}
+        )},
     )
 
 
@@ -56,14 +60,16 @@ def test_missing_invalid_and_public_anon_credentials_cannot_discover_tools(clien
         {"X-CEKURA-API-KEY": "invalid-test-key"},
         {"Authorization": "Bearer invalid-test-token", "X-CEKURA-API-KEY": "valid-test-key"},
     ):
-        response = list_tools(client, headers)
-        assert response.status_code == 401
-        assert "www-authenticate" in response.headers
-        assert "auth_regression_probe" not in response.text
+        for method in ("initialize", "tools/list"):
+            response = list_tools(client, headers, method)
+            assert response.status_code == 401
+            assert "www-authenticate" in response.headers
+            assert "auth_regression_probe" not in response.text
 
 
 def test_valid_user_and_api_key_can_discover_tools(client):
     for headers in ({"Authorization": "Bearer valid-test-user"}, {"X-CEKURA-API-KEY": "valid-test-key"}):
+        assert list_tools(client, headers, "initialize").status_code == 200
         response = list_tools(client, headers)
         assert response.status_code == 200
         data = response.text

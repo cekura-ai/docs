@@ -2,7 +2,7 @@
 title: "Cisco Webex Integration"
 sidebarTitle: "Cisco Webex"
 icon: "/images/providers/cisco.svg"
-description: "Test a Webex Contact Center voice agent by calling its number, see Webex's own transcript and the AI agent's tool calls on every result, and import production calls automatically."
+description: "Test a Webex Contact Center voice agent by calling its number, import its AI agent's prompt from AI Agent Studio, see Webex's own transcript and the AI agent's tool calls on every result, and import production calls automatically."
 ---
 
 import { CopyPageButton } from "/snippets/copy-page-button.mdx";
@@ -15,6 +15,7 @@ Cekura tests Webex Contact Center voice agents over the phone: it calls your age
 
 Connect Webex with one sign-in from a Contact Center administrator, and Cekura also:
 
+- imports a Webex AI Agent Studio agent's prompt, name, language and who speaks first with **Reconfigure**, and keeps the prompt in sync;
 - finds the Webex interaction behind each test call and shows Webex's transcript and interaction ID on the result;
 - for a Webex AI Agent Studio agent, shows the tool calls the AI agent made during each test call;
 - imports your production calls automatically, with **Auto-fetch Production Calls**.
@@ -93,6 +94,33 @@ A Webex full administrator can turn it on:
 
 You don't need to reconnect Webex. The warning clears when you come back to the agent's page in Cekura.
 
+## Import the prompt from AI Agent Studio
+
+For an agent built in Webex AI Agent Studio, Cekura can fill in the agent from it, so you don't paste the prompt yourself.
+
+<Steps>
+  <Step title="Pick the AI agent">
+    Once Webex shows **Connected**, the Webex card under **Integration Settings** lists your organization's AI Agent Studio agents under **AI agent**. Pick the one your number reaches. Cekura saves the choice right away.
+  </Step>
+
+  <Step title="Reconfigure">
+    Click **Reconfigure** at the top of the agent's page and confirm. Cekura imports:
+
+    - **Prompt**: the AI agent's goal and instructions, as the agent description.
+    - **Name**: only if the agent has no name in Cekura.
+    - **Language**: the AI agent's default language, for example English for `en-US`.
+    - **Who speaks first**: the AI agent, when it has a first message or plays an AI disclosure message.
+  </Step>
+</Steps>
+
+Reconfigure also turns on **Auto-sync Prompts** under **Integration Settings**, which refreshes the prompt from AI Agent Studio every 5 minutes. If Webex refuses the connection's sign-in, auto-sync turns off until you reconnect Webex.
+
+The phone number stays the one under **Telephony Settings**: AI Agent Studio agents have none, since the number is set in Contact Center routing. Tools and knowledge-base files are not imported.
+
+<Note>
+Webex agents are imported into an agent that already exists, because Webex is connected after the agent is created. **Import agents** on the Agents page, and importing while creating an agent, don't support Webex.
+</Note>
+
 ## Run a test
 
 Open an evaluator, click **Run**, and start the run using the **Telephony** connection. Cekura calls your agent's number and plays the scenario as the caller.
@@ -145,6 +173,8 @@ If Webex has no recording or transcript for a call, Cekura still imports the cal
 - **"… has no Decrypt access in AI Agent Studio", or no tool calls on a result**: the account that connected Webex can't read AI Agent Studio's call sessions. [Turn on Decrypt access](#turn-on-decrypt-access) for it, or reconnect Webex with an account that has it.
 - **Tool calls show inputs but no result**: Webex keeps no output for most actions that succeed, so a result usually appears only when an action fails.
 - **Parallel test calls are not paired**: if the calls came from one Cekura number and played the same scenario, their words can be too alike to tell apart. Turn on **Randomize** in the run settings and run them again.
+- **The AI agent list says AI Agent Studio rejected the Webex sign-in**: the account that connected Webex can't open AI Agent Studio. Reconnect Webex with an account that can.
+- **Reconfigure fails with "No AI Agent Studio agent with ID …"**: the AI agent was deleted or belongs to another Webex organization. Pick an AI agent from the list again.
 
 ## Configure through the API
 
@@ -166,3 +196,5 @@ Create the agent through the [API](/api-reference/test_framework/create-agent) w
 ```
 
 Connecting Webex needs a browser sign-in, so open the agent in Cekura and click **Connect Webex**. The agent's `provider.credentials.connection` field then reports the connection, with `status`, `org_name`, `connected_by`, `refresh_token_expires_at` and `studio_decrypt_access` (`true` or `false` for whether that account has Decrypt access in AI Agent Studio, `null` when unknown). Turn on production-call import with `provider.auto_import_calls: true` once Webex is connected.
+
+To import the prompt through the API, set `provider.agent_id` to the AI Agent Studio agent ID and call [Auto-fetch Agent V3](/api-reference/test_framework/auto-fetch-agent-v3). `provider.auto_sync_prompt` turns syncing on or off.

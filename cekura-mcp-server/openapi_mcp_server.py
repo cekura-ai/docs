@@ -25,6 +25,7 @@ if os.getenv("AWS_SECRET_NAME"):
     os.environ.update({key: str(value) for key, value in _config.items()})
 
 import skill_gate
+from transport_auth import CredentialRejected, CredentialValidationUnavailable, validate_credential
 from config import load_config
 from http_client import (
     build_mcp_headers,
@@ -1335,34 +1336,11 @@ def setup_dynamic_tool_handlers():
     mcp._mcp_server.list_tools()(list_tools_with_dynamic)
     mcp._mcp_server.call_tool(validate_input=False)(call_tool_with_dynamic)
 
-def main():
-    import argparse
-
-    import uvicorn
+def create_http_app():
+    """Build the authenticated HTTP transport; discovery and health stay public."""
     from starlette.middleware.base import BaseHTTPMiddleware
     from starlette.responses import JSONResponse, Response
     from starlette.routing import Route
-
-    parser = argparse.ArgumentParser(description="Cekura OpenAPI MCP Server")
-    parser.add_argument("--port", type=int, default=8001, help="Port to run the HTTP server on (default: 8001)")
-    parser.add_argument("--host", type=str, default="0.0.0.0", help="Host to bind to (default: 0.0.0.0)")
-    parser.add_argument(
-        "--timeout-keep-alive",
-        type=int,
-        default=int(os.getenv("MCP_TIMEOUT_KEEP_ALIVE", "620")),
-        help=(
-            "Seconds an idle keep-alive connection is held open. Must exceed the idle timeout of any "
-            "proxy in front of the server, otherwise the proxy can reuse a connection the server is "
-            "closing and the client sees a 502 (default: 620, or $MCP_TIMEOUT_KEEP_ALIVE)"
-        ),
-    )
-    args = parser.parse_args()
-
-    logger.info("Starting Cekura OpenAPI MCP Server...")
-
-    asyncio.run(initialize_server())
-
-    logger.info(f"Server initialized successfully. Running on http://{args.host}:{args.port}/mcp")
 
     # Paths that intentionally bypass auth — health probes and OAuth
     # discovery documents. Discovery URLs must be reachable unauthenticated
@@ -1458,6 +1436,21 @@ def main():
                         headers={"WWW-Authenticate": WWW_AUTH_HEADER},
                     )
 
+                if path.startswith("/mcp"):
+                    credential = token if has_bearer else api_key
+                    credential_type = "bearer" if has_bearer else "api_key"
+                    try:
+                        await validate_credential(request_base_url.get() or (server_config.base_url if server_config else None), credential, credential_type)
+                    except CredentialRejected:
+                        return JSONResponse(
+                            {"error": "invalid_token", "error_description": "Credential rejected"},
+                            status_code=401, headers={"WWW-Authenticate": WWW_AUTH_HEADER},
+                        )
+                    except CredentialValidationUnavailable:
+                        return JSONResponse(
+                            {"error": "temporarily_unavailable", "error_description": "Credential validation unavailable"},
+                            status_code=503, headers={"Retry-After": "5"},
+                        )
                 return await call_next(request)
             finally:
                 for var, tok in reversed(reset_tokens):
@@ -1516,6 +1509,40 @@ def main():
     logger.info("Credential middleware added (API key + Bearer token support)")
     logger.info(f"OAuth discovery: {MCP_SERVER_URL}/.well-known/oauth-protected-resource → {MCP_ISSUER_URL}")
     logger.info("Health check endpoints: /mcp/health, /mcp/healthz")
+
+    return app
+
+
+def main():
+    import argparse
+
+    import uvicorn
+    from starlette.middleware.base import BaseHTTPMiddleware
+    from starlette.responses import JSONResponse, Response
+    from starlette.routing import Route
+
+    parser = argparse.ArgumentParser(description="Cekura OpenAPI MCP Server")
+    parser.add_argument("--port", type=int, default=8001, help="Port to run the HTTP server on (default: 8001)")
+    parser.add_argument("--host", type=str, default="0.0.0.0", help="Host to bind to (default: 0.0.0.0)")
+    parser.add_argument(
+        "--timeout-keep-alive",
+        type=int,
+        default=int(os.getenv("MCP_TIMEOUT_KEEP_ALIVE", "620")),
+        help=(
+            "Seconds an idle keep-alive connection is held open. Must exceed the idle timeout of any "
+            "proxy in front of the server, otherwise the proxy can reuse a connection the server is "
+            "closing and the client sees a 502 (default: 620, or $MCP_TIMEOUT_KEEP_ALIVE)"
+        ),
+    )
+    args = parser.parse_args()
+
+    logger.info("Starting Cekura OpenAPI MCP Server...")
+
+    asyncio.run(initialize_server())
+
+    logger.info(f"Server initialized successfully. Running on http://{args.host}:{args.port}/mcp")
+
+    app = create_http_app()
 
     logging.getLogger("uvicorn.access").addFilter(HealthCheckFilter())
 

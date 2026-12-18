@@ -1698,3 +1698,11 @@ _explanation = f"Cekura score {cekura_score} vs manual {manual_score} — {'with
 ```
 
 You can supply the manual score via a [Test Profile](/documentation/key-concepts/evaluators/test-profiles) so it varies per test case without editing the metric code. For the full `data` dictionary reference, see [Metric Results Access](/documentation/key-concepts/metrics/python-metric#metric-results-access).
+
+## Why does a chat evaluation run end with "main agent did not answer"?
+
+The most common cause is a button-selection or UI-interaction step that is set to AI-generated rather than verbatim. When the step is AI-generated (`<ai_generated>...</ai_generated>` in the current format, or `fixed_message: false` in the legacy format), the testing agent improvises the text, and the chat adapter cannot match it to the expected button ID or selection format — the main agent receives nothing and the run times out.
+
+Fix: set every button-press or UI-selection step to verbatim — the default in the current [Structured Tests](/documentation/key-concepts/evaluators/conditional-actions) format (no `<ai_generated>` wrapper). If using the Cekura Agent or MCP to generate evaluators, ask it to use `fixed_message: true` on those steps. The same requirement applies to any step that must deliver an exact message to pass through your chat adapter.
+
+A secondary cause is a genuine inactivity timeout: if the main agent stops responding for any other reason, the session terminates. Share a failing run ID with the team so the specific unresponsive turn can be identified.

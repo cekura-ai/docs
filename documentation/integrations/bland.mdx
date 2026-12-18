@@ -126,3 +126,29 @@ Enable **Auto-fetch Calls** in the Bland provider settings to import completed p
 <Note>
 Bland recording access uses Cekura's authenticated Bland API connection. If your Bland account does not retain a recording, Cekura still imports the available transcript and metadata.
 </Note>
+
+## Migrating from Bland Pathways to Bland Agents (v2)
+
+If your dispatch or webhook processing code references Bland's `pathway_id`, update it when moving to Bland's v2 Agent API.
+
+**Dispatch request changes**
+
+- Replace `pathway_id` with `agent_id` in outbound dispatch calls.
+- Replace `pathway_version` with `agent_version`. Accepted values are `"production"`, `"staging"`, or a specific version string such as `"1.2.0"`.
+- Send only one of `agent_id` or `pathway_id` per request — sending both returns an error.
+
+**Webhook and metadata**
+
+- In the webhook payload, `data.metadata.pathway_id` becomes `data.metadata.agent_id` once calls run on the v2 Agent.
+- If you send `metadata` or `request_data`, the object fully replaces the agent's saved values — keys are not merged, so always send the complete object.
+
+<Note>
+During a phased migration, `data.metadata.pathway_id` will be null on v2 Agent calls while `data.metadata.agent_id` is populated. Gate your webhook processing on both keys to avoid dropping calls mid-migration.
+</Note>
+
+**Post-call outcomes**
+
+- `dispositions[].result` is now `agent_dispositions[].payload`.
+- Look up each outcome by `disposition_key` or `disposition_id`, not by its index in the list. Check `status` before acting on a result.
+- Citation values are in `values[]`; check each entry's `state` field (`produced`, `no_value`, or `error`).
+- Outcomes may arrive in a separate follow-up webhook (`event_type: "dispositions"`) after the main call webhook. Match events to the original call by `call_id`.

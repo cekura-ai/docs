@@ -31,6 +31,14 @@ The custom integration feature allows you to send call transcripts from your own
 2. Set the transcript provider to "Custom"
 3. Copy the webhook URL provided by Cekura
 4. Note your API key for authentication
+5. Enable **Send Post Conversation Metadata** on the agent. Without this setting, the webhook endpoint returns `202` but no transcript or tool calls are stored and attached to runs. Enable it via the dashboard on the agent's settings page, or via the API:
+
+   ```bash
+   curl -X PATCH "https://api.cekura.ai/test_framework/v2/aiagents/{agent_id}/" \
+     -H "X-CEKURA-API-KEY: $CEKURA_API_KEY" \
+     -H "Content-Type: application/json" \
+     -d '{"provider": {"type": "custom", "send_post_conversation_metadata": true}}'
+   ```
 
 <Note>
 **One webhook URL per project:** Cekura provides a single webhook URL per project. If you need separate webhook destinations for different environments (e.g., development vs. production), create separate projects in Cekura — each project gets its own webhook URL and API key. This is the recommended approach for environment isolation.
@@ -278,6 +286,21 @@ If your webhook integration isn't working as expected:
 - Verify the `agent_id` is an integer, not a string (required unless each call includes a `run_id`)
 - Check that phone numbers follow the correct format (+ followed by digits, max 15 chars)
 - Ensure `messages` is an array with dictionaries containing role and content fields
+
+### Webhook returns 202 but runs show no transcript or tool calls
+
+If the webhook POST is accepted with a `202` response but runs never receive a `provider_call_id`, transcript, or tool calls, the most common cause is that **Send Post Conversation Metadata** is not enabled on the agent. The 202 confirms the payload was received; this setting controls whether Cekura stores and attaches that data to the matched run.
+
+Enable it via the dashboard on the agent's settings page, or via the API:
+
+```bash
+curl -X PATCH "https://api.cekura.ai/test_framework/v2/aiagents/{agent_id}/" \
+  -H "X-CEKURA-API-KEY: $CEKURA_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"provider": {"type": "custom", "send_post_conversation_metadata": true}}'
+```
+
+After enabling it, resend the webhook payload. If runs still receive no data after that, further diagnosis requires server-side logs — loop in the Cekura team.
 
 ## Mock Tools (optional)
 

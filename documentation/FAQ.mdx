@@ -16,21 +16,21 @@ Credits are consumed based on the specific activity performed within the platfor
 
 *   **Voice Testing:** 5 credits per minute of voice run.
 *   **Chat-Based Testing:** 0.5 credits per message sent by the testing agent.
-*   **Monitoring & Observability (Evaluation):** 0.2 credits per metric run to evaluate a conversation.
+*   **Monitoring & Observability (Evaluation):** 0.1 credits per metric run to evaluate a conversation.
 *   **Monitoring & Observability (Transcription):** 0.1 credits per minute of audio, charged only when a call log arrives with a recording but no transcript. Transcription supports 40+ languages, including calls that switch language mid-conversation.
 
 #### 2. Usage Examples
 
 **Example A: Testing a Voice Agent**
-If you run a **2-minute voice test** and evaluate it with **5 metrics**, the total cost is **11 credits**:
+If you run a **2-minute voice test** and evaluate it with **5 metrics**, the total cost is **10.5 credits**:
 *   Voice Duration: 2 minutes × 5 credits = 10 credits
-*   Evaluation: 5 metrics × 0.2 credits = 1 credit
+*   Evaluation: 5 metrics × 0.1 credits = 0.5 credits
 
 **Example B: Monitoring/Observability (Call Evaluation Only)**
-If you are importing external calls (e.g., from Retell or Twilio) for quality assurance and run **10 metrics** to evaluate the performance of that call, the total cost is **2 credits**:
-*   Evaluation: 10 metrics × 0.2 credits = 2 credits
+If you are importing external calls (e.g., from Retell or Twilio) for quality assurance and run **10 metrics** to evaluate the performance of that call, the total cost is **1 credit**:
+*   Evaluation: 10 metrics × 0.1 credits = 1 credit
 
-If that call is a **5-minute recording sent without a transcript**, add **0.5 credits** for transcription (5 minutes × 0.1 credits), for a total of **2.5 credits**. Calls sent with their own transcript are not charged for transcription.
+If that call is a **5-minute recording sent without a transcript**, add **0.5 credits** for transcription (5 minutes × 0.1 credits), for a total of **1.5 credits**. Calls sent with their own transcript are not charged for transcription.
 
 #### 3. Overages and Credit Top-ups
 To ensure your testing and monitoring are never interrupted, Cekura provides flexible credit management options:
@@ -43,7 +43,7 @@ To ensure your testing and monitoring are never interrupted, Cekura provides fle
 To manage your credit burn effectively, consider the following strategies:
 
 *   **Smart Sampling:** For high-volume monitoring, configure your metrics to run only on a percentage of calls or specific call types (e.g., excluding calls that go to voicemail) to save on evaluation credits.
-*   **Bulk Re-evaluation:** Use the re-evaluate feature carefully. Note that re-running metrics on existing calls will consume credits at the standard rate of **0.2 credits per metric**. This is often used when you have updated a metric prompt and want to see how it performs on historical data.
+*   **Bulk Re-evaluation:** Use the re-evaluate feature carefully. Note that re-running metrics on existing calls will consume credits at the standard rate of **0.1 credits per metric**. This is often used when you have updated a metric prompt and want to see how it performs on historical data.
 *   **Metric Refinement:** Periodically review your evaluators. Disabling metrics that are no longer providing actionable insights will reduce your per-call credit cost.
 *   **Use the Optimizer:** For project-level metrics, use the Cekura Optimizer to ensure your prompts are efficient, which helps maintain high accuracy without unnecessary manual re-runs.
 
@@ -173,6 +173,16 @@ If you use **Retell**, **Vapi**, or **11labs** for your agent, Cekura can automa
 For more detailed information on testing outbound agents, please refer to our documentation: [Testing Outbound Calls](https://docs.cekura.ai/documentation/guides/testing-agents/outbound-evaluators#testing-outbound-calls).
 
 
+## Do Cekura test calls reach my production systems, or a sandbox?
+
+There is no separate sandbox: a test run talks to the agent and connection you configured in Cekura. If that is your production agent or phone number, the test is a real call through your telephony stack, and any tool the agent calls during it — bookings, CRM updates, transfers — runs against your real systems unless that tool is mocked.
+
+To keep tests away from production:
+
+- **Test a staging agent or a dedicated test number.** You can [override the phone number per run](#is-there-a-way-to-setup-multiple-phone-numbers-for-a-single-agent) instead of duplicating the agent.
+- **Mock tools that take external actions**, such as bookings or database writes. See [Mock Tools](/documentation/key-concepts/evaluators/mock-tools).
+
+
 ## How can I request a copy of your SOC 2 report?
 
 To request access to our SOC 2 report, please reach out to us via **support@cekura.ai** or through your dedicated account manager. A summary certificate is available on request. Sharing the full SOC 2 report requires an NDA to be signed first — contact us to initiate that process. Additional compliance information is available on our [Trust Site](https://tatva-labs-inc.trust.site/).
@@ -188,6 +198,11 @@ Cekura supports HIPAA compliance for organizations that process Protected Health
 For most enterprise due diligence and legal review purposes, Cekura's published Terms of Service available on the [Cekura website](https://www.cekura.ai) is the standard document provided for customer review. If your enterprise contract or BAA references an "Enterprise Service Agreement," that term refers to the published Terms of Service — no separate document exists by that name.
 
 If your legal team requires additional compliance agreements — such as a Business Associate Agreement (BAA) for HIPAA compliance, or a signed agreement tailored to your account — please reach out to your Cekura Account Manager or contact us at **support@cekura.ai**.
+
+
+## How can I get Cekura's W-9 form for vendor registration?
+
+Email **support@cekura.ai** or contact your Cekura Account Manager and ask for a copy of the W-9.
 
 
 ## How can I change the inbound number used to make calls to the main agent?
@@ -333,6 +348,8 @@ Correlating incoming calls to specific test runs is essential for organizing you
 
 ### 1. Randomized Phone Numbers (Immediate Correlation)
 The simplest way to distinguish between concurrent calls is to enable the **randomize phone number** flag. By setting the `mode` to use different numbers in your request, each parallel test case will originate from a different caller ID. When calling the [Run Scenarios endpoint](https://docs.cekura.ai/api-reference/test_framework/post-test_frameworkv1scenarios-externalrun_scenarios#body-mode), ensure your configuration is set to randomize the outbound numbers. This allows your system to match the incoming call's phone number to the specific run ID immediately upon receipt.
+
+To see which numbers these calls can come from, use the [List Inbound Phone Numbers endpoint](/api-reference/test_framework/list-inbound-phone-numbers). It returns the Cekura phone numbers available to your organization, which are the numbers `different_numbers` mode draws from.
 
 ### 2. Custom Integration (Deterministic Correlation)
 For a more robust and scalable solution, you can implement a custom integration. This allows you to link your internal system's unique identifiers (like a CallSid) with Cekura's evaluation runs.
@@ -544,6 +561,11 @@ If you are experiencing issues with recording or media access, we recommend chec
 If you continue to face difficulties, please contact our support team so we can investigate further.
 
 
+## Does Cekura support testing screen-share or video avatar agents?
+
+Not currently. Cekura tests agents over voice and text: simulated calls carry audio only, so Cekura cannot see or evaluate what an agent shows on screen or in a video stream. Contact support if you need video or screen-share testing.
+
+
 ## Does the company provide a Data Processing Agreement (DPA) and what is the status of its GDPR compliance?
 
 Cekura is fully GDPR compliant, ensuring that all data processing activities meet the rigorous standards set by the European Union for data protection and privacy. A Data Processing Agreement (DPA) is typically only available to customers on enterprise plans. If you are not on an enterprise plan, please reach out to **support@cekura.ai** or your dedicated account manager to share your use case and discuss options. For further documentation regarding our compliance standards, contact our support team.
@@ -684,7 +706,9 @@ Omit `language` for the full catalog. Pass the id you pick as `voice_id` on the 
 The `accent` field on a personality is a **read-only label derived from its voice** — it is not a setting. Speech is synthesised from `voice_id` alone, so setting an accent value would not change how the call sounds. To test a different accent, choose a voice that has it.
 </Note>
 
-If none of the catalog voices has the accent, language or timbre you need, the catalog is not a hard limit — Cekura can add voices on request. Reach out at **support@cekura.ai** or via your dedicated Slack support channel with what you need.
+If none of the catalog voices has the accent, language or timbre you need, the catalog is not a hard limit — Cekura can add voices on request. Reach out at **support@cekura.ai** or via your dedicated Slack support channel with the voice names, their Voice IDs, and the provider (`11labs` or `cartesia`).
+
+A Voice ID from the ElevenLabs Voice Library or from your own ElevenLabs account can't be saved on a personality until Cekura has added that voice: saving it first returns "This voice ID is not available on your account". Send the Voice ID to support and use it once it has been added.
 
 ### How Personalities Work
 By default, every test case (evaluator) you create has a specific personality attached to it. However, you do not need to manually edit each evaluator to test different voices. Instead, you can use the **Personality Override** feature during runtime to test the same scenario across multiple profiles.
@@ -723,6 +747,18 @@ The Expected Outcome appears as a metric in results views because it is evaluate
 - **Agent** — the connection to your AI voice or chat agent that Cekura tests against.
 
 Every evaluator needs an agent connection to run. The UI enforces this at creation time, but the API is more flexible: you can create an evaluator with `agent: null` as long as a `project` is provided, and the agent can be supplied or overridden at runtime. See the [Create Evaluator API reference](https://docs.cekura.ai/api-reference/test_framework/create-evaluator) for details.
+
+
+## Can I simulate callers with non-standard or atypical speech characteristics?
+
+There is no ready-made personality for each speech pattern, but you can approximate many of them by combining a [custom personality](/documentation/advanced/creating-custom-personalities) with [Conditional Actions](/documentation/key-concepts/evaluators/conditional-actions):
+
+- **Pauses and irregular pacing**: put `<silence>` tags inside a step, for example `I need <silence time="1s"/> help with this`.
+- **Restarts, repetitions and incomplete phrases**: write them into the step itself, for example `I- I need to cancel`. Steps are spoken word-for-word unless wrapped in `<ai_generated>`.
+- **Quiet speech or a particular timbre**: lower **Volume** on a custom personality and pick a catalog voice with the characteristics you need.
+- **A specific voice that isn't in the catalog**: [clone a voice](/documentation/advanced/creating-custom-personalities#cloning-a-voice) from an audio sample. Only clone a voice you have permission to use.
+
+For accent and dialect variation, see [Accent Testing](/documentation/guides/testing-agents/accent-testing).
 
 
 ## Can parameters from user profiles be included in the expected outcome of a manually defined scenario?
@@ -870,6 +906,8 @@ You can provide your scenarios in various formats. The most commonly used and re
 - **Custom Formats**: If your data is in a different format, the Cekura team can assist with internal conversion to ensure it is compatible with the platform.
 
 ### How to Import Scenarios
+**Cekura Agent (chat)**: Open [Cekura Agent](/documentation/guides/cekura-agent), attach your JSON file with the paperclip icon, and ask it to create evaluators from the file. It shows each evaluator it is about to create and waits for you to confirm. Attachments can be up to 2 MB, 5 per message; see [file attachments](/documentation/guides/cekura-agent#file-attachments).
+
 **API Import**: You can programmatically import scenarios using Cekura's APIs. This is the most efficient method for teams looking to automate their testing pipeline. You can explore our [API Reference](https://docs.cekura.ai/api-reference/) for more technical details.
 
 
@@ -892,6 +930,25 @@ Adding team members to your Cekura workspace allows for collaborative testing an
 Users can lose access to a Cekura workspace when an organisation Admin removes their membership. This most commonly occurs when the organisation has reached its plan's member limit — an Admin may clean up the member list to free up capacity for other users.
 
 If a team member unexpectedly loses access, an Admin can re-invite them at any time: go to **Settings → Members → Invite** and enter their email address. If you need to check your plan's member limit or request an increase, reach out to [support@cekura.ai](mailto:support@cekura.ai).
+
+
+## What should I do if accepting a team invitation fails?
+
+If opening the link in your invitation email shows an error, go to [dashboard.cekura.ai](https://dashboard.cekura.ai) and sign up or sign in with the email address the invitation was sent to. After you sign up, the dashboard opens the pending invitation so you can accept it there.
+
+If sign-up stops at the check that confirms you're human, follow the message it shows: an ad blocker, VPN or work network may be blocking the check, or your device clock may be wrong. If it still fails, contact [support@cekura.ai](mailto:support@cekura.ai).
+
+
+## What should I do if signing in with SSO fails?
+
+On the [dashboard](https://dashboard.cekura.ai) sign-in page, enter your work email and choose **Continue with SSO**. If the page says single sign-on is not set up for your domain, your organization has not configured SSO with Cekura yet: sign in another way or ask your admin.
+
+If SSO is set up but sign-in still fails, sign out of your identity provider, then try again in a private or incognito window so no old session is reused. If it keeps failing, contact [support@cekura.ai](mailto:support@cekura.ai).
+
+
+## How do I delete my Cekura account or organization?
+
+Accounts and organizations can't be deleted from the dashboard. To have your account removed or your organization closed, contact your account manager or [support@cekura.ai](mailto:support@cekura.ai).
 
 
 ## How can I interface a custom-hosted voice agent using the OpenAI Realtime API with Cekura to run evaluations?
@@ -1127,7 +1184,7 @@ You can re-run one or more metrics on simulation runs that have already complete
 4. Choose the specific metrics you want to rerun from the list.
 5. Confirm — Cekura will queue the evaluations and update the results.
 
-Note: Re-evaluating metrics consumes credits at the standard rate of 0.2 credits per metric evaluation. See the [Credit Optimization section above](#bestpractices-for-credit-optimization) for details.
+Note: Re-evaluating metrics consumes credits at the standard rate of 0.1 credits per metric evaluation. See the [Credit Optimization section above](#4-bestpractices-for-credit-optimization) for details.
 
 
 ## Why is my dashboard showing empty data after re-evaluating metrics for previous calls, and what is the maximum time window for plotting this data?
@@ -1158,22 +1215,23 @@ Cekura's data storage policy depends on the specific feature you are using withi
 
 ### Data Storage by Feature
 - **Observability (Monitoring):** When you use Cekura for monitoring conversations (such as sending call recordings or transcripts from providers like Retell), Cekura **does store a copy** of the data. This is necessary to perform evaluations based on your defined metrics and to provide historical analysis of your AI agent's performance.
-- **Testing:** For the testing workflow—where you provide agent context, generate evaluators, and run test cases—Cekura **does not store** a copy of the conversation data.
+- **Testing (Simulations):** When you run simulation tests, Cekura **does store** the results, transcripts, recordings and scores from each test run. This data is used for evaluations and historical analysis of your agent's performance across test runs.
 
 ### Security and Encryption
 Security is a top priority at Cekura. All data stored within our platform, including conversation audio and transcripts, is **encrypted at rest**. 
 
 ### Data Retention
 
-Cekura retains monitoring data for **one year** by default, after which it is automatically removed. This applies to:
+Cekura retains both monitoring data and simulation run data for **one year** by default, after which it is automatically removed. This applies to:
 - **Call recordings and audio files** sent via the observability endpoint
 - **Transcripts and conversation data** from monitored calls
+- **Simulation run results, transcripts, recordings and scores** from test runs
 
 Your account configuration data is not subject to this automatic deletion and remains available indefinitely:
 - **Metrics** (your metric definitions and evaluation settings)
 - **Voices / agent personalities** (the personality configurations you have set up)
 
-If you need to delete monitoring data before the one-year period — for compliance or privacy reasons — you can do so at any time using Cekura's delete endpoint. If your organisation requires a custom retention window (shorter or longer than one year), contact our support team.
+If you need to delete monitoring or simulation data before the one-year period — for compliance or privacy reasons — you can do so at any time using Cekura's delete endpoint. If your organisation requires a custom retention window (shorter or longer than one year), contact our support team.
 
 ### Relevant Resources
 If you are integrating your conversation data for monitoring, you can find more details on how to manage and retrieve call data in our documentation:
@@ -1230,6 +1288,18 @@ By default, the Testing Agent often uses an LLM to generate responses based on t
 Latency can occasionally be affected by intermittent performance issues with transcribers or LLM providers. While Cekura works to accommodate these spikes within your configured wait times, using deterministic evaluators (Fixed Messages) is the most effective way to ensure the agent stays within the timing requirements of your silence detection system.
 
 If you continue to see latency that significantly exceeds your configured settings, please provide specific **Run IDs** or **Call IDs** to the support team for a detailed trace analysis.
+
+## How can I stop the Testing Agent from interrupting my main agent during an evaluation?
+
+How the testing agent takes turns is set on its personality, not on the evaluator. Pre-defined personalities can't be edited, so [fork one](/documentation/advanced/creating-custom-personalities#2-creating-a-new-personality) into your project first, then open **Advanced Settings** on the fork:
+
+1. **Lower or clear the Interruption Level.** While an Interruption Level preset is set, **Start Wait Seconds** is ignored.
+2. **Turn Backchanneling off** or set it to Occasional. Backchanneling makes the testing agent say short cues ("mm-hmm", "okay") while your agent talks. If your agent stops at each cue, it can look like the testing agent is interrupting. See [Backchanneling](/documentation/advanced/creating-custom-personalities#backchanneling).
+3. **Raise Start Wait Seconds** once no preset is set, so the testing agent waits longer before it starts speaking.
+
+For one step where your agent needs more time, start that step in a [Conditional Action](/documentation/key-concepts/evaluators/conditional-actions) with a `<silence time="2s"/>` tag. If your agent speaks during the silence, the testing agent stops and waits for it to finish.
+
+If the problem is the opposite, a testing agent that replies too slowly, see [How can I reduce high response latency in the Testing Agent?](#how-can-i-reduce-high-response-latency-4-6-seconds-in-the-testing-agent-to-prevent-issues-with-silence-detection-systems)
 
 ## Which LLM and TTS providers are commonly used in production voice agents?
 
@@ -1299,6 +1369,17 @@ Cekura measures latency at the phone audio level rather than inside the provider
 Because the measurement happens at the recorded audio layer, it is pipeline-agnostic: the same method works for full-cascade (STT→LLM→TTS), half-cascade, and speech-to-speech pipelines (e.g. GPT Realtime, Gemini Live) — even when VAD is collapsed into the LLM provider. Every stage that contributes to the delay — provider endpointing, model inference, TTS rendering, and audio delivery — is captured in the resulting figure. Caller-side silence is not counted; only the gaps where the caller has finished speaking and is waiting for the agent to respond are measured.
 
 See the [Latency metric reference](https://docs.cekura.ai/documentation/key-concepts/metrics/pre-defined-metrics) for the full metric definition, percentile breakdown, and interpretation guidance.
+
+
+## Where can I find the provider configurations used in the Cekura voice agent benchmark?
+
+They are public in the [`provider-configurations`](https://github.com/cekura-ai/cekura-bench/tree/main/provider-configurations) folder of the cekura-bench repository on GitHub: agent configuration files for ElevenLabs, Vapi and Retell, and the agent source for Pipecat and LiveKit. GPT Realtime and Gemini Live use reference configurations, described in the repository's methodology section. Credentials and the evaluator suite are not included.
+
+
+## How can I get my voice agent included in the Cekura voice quality benchmark?
+
+The [voice quality benchmark](https://benchmarks.cekura.ai/experiments/production-voice-agents) calls live, public production phone lines, at most three per platform; demo lines and lines that require caller identity are left out. To ask about adding your agent, contact the Cekura team through your support channel or account contact. It is not a self-service flow.
+
 
 ## Which Speech-to-Text (STT) provider works best for real-time multilingual conversations?
 
@@ -1514,7 +1595,7 @@ The external `call_id` you supply at submission time (via the [Send Calls API](h
 Note: Cekura does not offer automatic URL redirection from an external `call_id` to an internal ID, because external call IDs are not guaranteed unique across all organisations and regions.
 
 
-## How can I view my total credit usage or expenses from a previous month?
+## How can I view my credit usage, billing history, or invoices for a previous month?
 
 Open [Settings → Billing](https://dashboard.cekura.ai/settings/org/billing) and use the history tabs and date filter:
 
@@ -1616,7 +1697,7 @@ For workflows where you need a complete audit trail — including the internal l
 
 Your LLM generates reasoning tokens as part of its output. Forward the full reasoning to Cekura via the **`metadata` field** of your observability ingest payload alongside the standard model output. Key points:
 
-- **Send the complete reasoning trace.** There is no cost or performance overhead within Cekura for including reasoning in metadata — only metric evaluations consume credits (0.2 credits per evaluation). Metadata content has no additional charge.
+- **Send the complete reasoning trace.** There is no cost or performance overhead within Cekura for including reasoning in metadata — only metric evaluations consume credits (0.1 credits per evaluation). Metadata content has no additional charge.
 - **Metadata is immutable after the initial POST.** Collect and include the reasoning before sending; it cannot be added or modified after the call record is created.
 - **Alternative — OpenTelemetry tracing.** If your agent's decisions are expressed as tool calls, you can instead emit reasoning via [OTel tracing](https://docs.cekura.ai/documentation/guides/observability/tracing). `tool_call` spans can carry `function.input` / `function.output` attributes, so decision rationale attached to tool calls flows into Cekura and appears linked to the call record.
 
@@ -1624,6 +1705,8 @@ Once the reasoning is present in the metadata or OTel spans, Cekura surfaces it 
 
 
 ## How do I keep my Cekura skills up to date when new skills are released?
+
+If your assistant keeps recommending a Cekura plugin or skills install even though the Cekura MCP is already set up, the MCP server is asking it to: the MCP connection does not include the skills, and the server recommends them whenever they are not loaded in the session. Install the skills, or update them as described below, in the same assistant that uses the MCP.
 
 How you update depends on how you installed the skills.
 
@@ -1640,6 +1723,13 @@ npx skills add cekura-ai/cekura-skills --all
 ```
 
 Cekura pushes skill updates whenever the underlying API or MCP server changes, so running the update command is all that is needed on your side. For full installation and update instructions, see [Skills](/mcp/skills#update).
+
+
+## Can I connect to the Cekura MCP server without the plugin?
+
+Yes. Follow the [Manual MCP Setup guide](/mcp/mcp-only#connect-mcp). OAuth is recommended: your MCP client opens a browser sign-in and keeps the session for you. Use an API key for CI, for a project-scoped credential, or for a client that can't complete the OAuth sign-in (see [How do I find or create my Cekura API key?](#how-do-i-find-or-create-my-cekura-api-key)).
+
+The plugin installs the Cekura skills together with the MCP connection. Without it, [install the skills separately](/mcp/mcp-only#install-skills).
 
 
 ## Can I compare Cekura metric results against my own manual or ground-truth scores?
@@ -1661,4 +1751,4 @@ _result = within_tolerance
 _explanation = f"Cekura score {cekura_score} vs manual {manual_score} — {'within' if within_tolerance else 'outside'} tolerance"
 ```
 
-You can supply the manual score via a [Test Profile](/documentation/key-concepts/evaluators/test-profiles) so it varies per test case without editing the metric code. For the full `data` dictionary reference, see [Metric Results Access](/documentation/key-concepts/metrics/python-metric#metric-results-access).
+You can supply the manual score via a [Test Profile](/documentation/key-concepts/evaluators/test-profile) so it varies per test case without editing the metric code. For the full `data` dictionary reference, see [Metric Results Access](/documentation/key-concepts/metrics/python-metric#metric-results-access).

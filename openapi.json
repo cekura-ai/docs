@@ -6793,6 +6793,7 @@
         "x-mcp-expose": true,
         "x-mcp-tool-name": "critical_metric_scenarios_list",
         "summary": "List critical metric scenarios",
+        "x-mcp-summary-derived": true,
         "x-mint": {
           "mcp": {
             "enabled": true,
@@ -7846,6 +7847,7 @@
         "x-mcp-expose": true,
         "x-mcp-tool-name": "personalities_list",
         "summary": "List personalities",
+        "x-mcp-summary-derived": true,
         "x-mint": {
           "mcp": {
             "enabled": true,
@@ -8455,6 +8457,7 @@
         "x-mcp-expose": true,
         "x-mcp-tool-name": "predefined_metrics_list",
         "summary": "List predefined metrics",
+        "x-mcp-summary-derived": true,
         "x-mint": {
           "mcp": {
             "enabled": true,
@@ -15637,6 +15640,7 @@
         "x-mcp-expose": true,
         "x-mcp-tool-name": "test_profiles_list",
         "summary": "List test profiles",
+        "x-mcp-summary-derived": true,
         "x-mint": {
           "mcp": {
             "enabled": true,
@@ -16203,6 +16207,27 @@
             "description": "Search agents by name. A numeric value also matches the agent id."
           },
           {
+            "in": "query",
+            "name": "tags",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma-separated tags. Combined according to `tag_filter_type`."
+          },
+          {
+            "in": "query",
+            "name": "tag_filter_type",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "and",
+                "not",
+                "or"
+              ]
+            },
+            "description": "How `tags` combine: `or` (any tag, default), `and` (every tag) or `not` (none of the tags)."
+          },
+          {
             "name": "organization_id",
             "in": "query",
             "required": false,
@@ -16250,7 +16275,7 @@
       },
       "post": {
         "operationId": "aiagents-create",
-        "description": "Register a new AI voice agent. Required fields: name, description, project, inbound. Provider credentials are nested under provider.{type, agent_id, credentials} instead of flat fields. transcript_provider defaults to provider.type when omitted.\n\n**provider.credentials keys by type (voice providers only):**\n- vapi: api_key + config.{public_key, trigger_url}\n- retell: api_key + agent_id + optional chat_agent_details.config.agent_id\n- elevenlabs: api_key + config.{trigger_url}\n- bland: api_key + agent_id (pathway_id) + config.{encrypted_key} for Twilio\n- livekit: api_key + config.{api_secret (required), url (required)}\n- pipecat: api_key + config.{webhook_url}\n- cisco: no credentials needed to dial; connect Webex Contact Center from the dashboard for transcripts\n- gemini_cx: no api_key; agent_id (CX agent id) + config.{service_account_email, location}; config.project_id defaults from the email\n- self-hosted chat: provider.type=custom + chat_agent_details.{type: self_hosted, config.{url (wss://), headers}}\nNote: agentforce goes in chat_agent_details; koreai/genesys/synthflow use the v1 API.\n\n**Auto-import from a cloud provider** — set `provider.configure_from_provider: true` (vapi/retell/elevenlabs/synthflow/bland) with `provider.agent_id` + `provider.credentials.api_key`, or agentforce with `chat_agent_details.config.{agent_id, client_id, client_secret, domain}` (omit the key to use the project's saved provider key; list importable ids with `GET /v2/aiagents/provider-assistants/`). An assistant already imported into the project is refused with **409**. Cekura fetches the prompt, name, language, who-speaks-first, phone number, tool calls, dynamic variables and knowledge base and configures the agent automatically — `name` and `description` become optional (auto-fetched). The response is **202** with the created agent plus a `progress_id`; poll `auto-fetch-progress/` to follow the staged import.\n\nSee examples below for full per-provider payloads.",
+        "description": "Register a new AI voice agent. Required fields: name, description, project, inbound. Provider credentials are nested under provider.{type, agent_id, credentials} instead of flat fields. transcript_provider defaults to provider.type when omitted.\n\n**provider.credentials keys by type (voice providers only):**\n- vapi: api_key + config.{public_key, trigger_url}\n- retell: api_key + agent_id + optional chat_agent_details.config.agent_id\n- elevenlabs: api_key + config.{trigger_url}\n- bland: api_key + agent_id (pathway_id) + config.{encrypted_key} for Twilio\n- livekit: api_key + config.{api_secret (required), url (required)}\n- pipecat: api_key + config.{webhook_url}\n- cisco: no credentials needed to dial; connect Webex Contact Center from the dashboard for transcripts\n- gemini_cx: no api_key; agent_id (CX agent id) + config.{service_account_email, location}; config.project_id defaults from the email\n- self-hosted chat: provider.type=custom + chat_agent_details.{type: self_hosted, config.{url (wss://), headers}}\nNote: agentforce goes in chat_agent_details; koreai/genesys/synthflow use the v1 API.\n\n**Auto-import from a cloud provider** — set `provider.configure_from_provider: true` (vapi/retell/elevenlabs/synthflow/bland) with `provider.agent_id` + `provider.credentials.api_key`, or agentforce with `chat_agent_details.config.{agent_id, client_id, client_secret, domain}` (omit the key to use the project's saved provider key, or pick one with `provider.credential_id`; list importable ids and their keys with `GET /v2/aiagents/provider-assistants/`). An assistant already imported into the project is refused with **409**. Cekura fetches the prompt, name, language, who-speaks-first, phone number, tool calls, dynamic variables and knowledge base and configures the agent automatically — `name` and `description` become optional (auto-fetched). The response is **202** with the created agent plus a `progress_id`; poll `auto-fetch-progress/` to follow the staged import.\n\nSee examples below for full per-provider payloads.",
         "summary": "Create an AI voice agent",
         "tags": [
           "test_framework"
@@ -16604,7 +16629,7 @@
           "mcp": {
             "enabled": true,
             "name": "aiagents-create",
-            "description": "Register a new AI voice agent. Required fields: name, description, project, inbound. Provider credentials are nested under provider.{type, agent_id, credentials} instead of flat fields. transcript_provider defaults to provider.type when omitted.\n\n**provider.credentials keys by type (voice providers only):**\n- vapi: api_key + config.{public_key, trigger_url}\n- retell: api_key + agent_id + optional chat_agent_details.config.agent_id\n- elevenlabs: api_key + config.{trigger_url}\n- bland: api_key + agent_id (pathway_id) + config.{encrypted_key} for Twilio\n- livekit: api_key + config.{api_secret (required), url (required)}\n- pipecat: api_key + config.{webhook_url}\n- cisco: no credentials needed to dial; connect Webex Contact Center from the dashboard for transcripts\n- gemini_cx: no api_key; agent_id (CX agent id) + config.{service_account_email, location}; config.project_id defaults from the email\n- self-hosted chat: provider.type=custom + chat_agent_details.{type: self_hosted, config.{url (wss://), headers}}\nNote: agentforce goes in chat_agent_details; koreai/genesys/synthflow use the v1 API.\n\n**Auto-import from a cloud provider** — set `provider.configure_from_provider: true` (vapi/retell/elevenlabs/synthflow/bland) with `provider.agent_id` + `provider.credentials.api_key`, or agentforce with `chat_agent_details.config.{agent_id, client_id, client_secret, domain}` (omit the key to use the project's saved provider key; list importable ids with `GET /v2/aiagents/provider-assistants/`). An assistant already imported into the project is refused with **409**. Cekura fetches the prompt, name, language, who-speaks-first, phone number, tool calls, dynamic variables and knowledge base and configures the agent automatically — `name` and `description` become optional (auto-fetched). The response is **202** with the created agent plus a `progress_id`; poll `auto-fetch-progress/` to follow the staged import.\n\nSee examples below for full per-provider payloads."
+            "description": "Register a new AI voice agent. Required fields: name, description, project, inbound. Provider credentials are nested under provider.{type, agent_id, credentials} instead of flat fields. transcript_provider defaults to provider.type when omitted.\n\n**provider.credentials keys by type (voice providers only):**\n- vapi: api_key + config.{public_key, trigger_url}\n- retell: api_key + agent_id + optional chat_agent_details.config.agent_id\n- elevenlabs: api_key + config.{trigger_url}\n- bland: api_key + agent_id (pathway_id) + config.{encrypted_key} for Twilio\n- livekit: api_key + config.{api_secret (required), url (required)}\n- pipecat: api_key + config.{webhook_url}\n- cisco: no credentials needed to dial; connect Webex Contact Center from the dashboard for transcripts\n- gemini_cx: no api_key; agent_id (CX agent id) + config.{service_account_email, location}; config.project_id defaults from the email\n- self-hosted chat: provider.type=custom + chat_agent_details.{type: self_hosted, config.{url (wss://), headers}}\nNote: agentforce goes in chat_agent_details; koreai/genesys/synthflow use the v1 API.\n\n**Auto-import from a cloud provider** — set `provider.configure_from_provider: true` (vapi/retell/elevenlabs/synthflow/bland) with `provider.agent_id` + `provider.credentials.api_key`, or agentforce with `chat_agent_details.config.{agent_id, client_id, client_secret, domain}` (omit the key to use the project's saved provider key, or pick one with `provider.credential_id`; list importable ids and their keys with `GET /v2/aiagents/provider-assistants/`). An assistant already imported into the project is refused with **409**. Cekura fetches the prompt, name, language, who-speaks-first, phone number, tool calls, dynamic variables and knowledge base and configures the agent automatically — `name` and `description` become optional (auto-fetched). The response is **202** with the created agent plus a `progress_id`; poll `auto-fetch-progress/` to follow the staged import.\n\nSee examples below for full per-provider payloads."
           }
         }
       }
@@ -16950,7 +16975,7 @@
     "/test_framework/v2/aiagents/{id}/auto-fetch/": {
       "post": {
         "operationId": "aiagents-auto-fetch-create",
-        "description": "Re-fetch the full agent configuration from its connected provider (Retell, VAPI, ElevenLabs, Synthflow, Bland): system prompt, call settings, phone number, tools with mock data, dynamic variables and knowledge base files. Returns a `progress_id`; poll `auto-fetch-progress/` for staged status.",
+        "description": "Re-fetch the full agent configuration from its connected provider (Retell, VAPI, ElevenLabs, Synthflow, Bland, Agentforce, Smallest, Webex): system prompt, call settings, phone number, tools with mock data, dynamic variables and knowledge base files, as far as the provider exposes them. For Webex, connect Webex on the agent and set `provider.agent_id` to the AI Agent Studio agent id first; the prompt, name, language and who speaks first are imported. Returns a `progress_id`; poll `auto-fetch-progress/` for staged status.",
         "summary": "Auto-fetch the agent configuration from its provider",
         "parameters": [
           {
@@ -17005,7 +17030,7 @@
           "mcp": {
             "enabled": true,
             "name": "aiagents-auto-fetch-create",
-            "description": "Re-fetch the full agent configuration from its connected provider (Retell, VAPI, ElevenLabs, Synthflow, Bland): system prompt, call settings, phone number, tools with mock data, dynamic variables and knowledge base files. Returns a `progress_id`; poll `auto-fetch-progress/` for staged status."
+            "description": "Re-fetch the full agent configuration from its connected provider (Retell, VAPI, ElevenLabs, Synthflow, Bland, Agentforce, Smallest, Webex): system prompt, call settings, phone number, tools with mock data, dynamic variables and knowledge base files, as far as the provider exposes them. For Webex, connect Webex on the agent and set `provider.agent_id` to the AI Agent Studio agent id first; the prompt, name, language and who speaks first are imported. Returns a `progress_id`; poll `auto-fetch-progress/` for staged status."
           }
         }
       }
@@ -17588,7 +17613,7 @@
     "/test_framework/v2/aiagents/provider-assistants/": {
       "get": {
         "operationId": "aiagents-provider-assistants-retrieve",
-        "description": "List every assistant/agent the project's saved provider API key can see on a cloud provider (vapi, retell, elevenlabs, synthflow, bland), flagging those already imported into the project. Import one with `POST /v2/aiagents/` + `provider.configure_from_provider`; when `provider.credentials.api_key` is omitted there, the same saved key is used.",
+        "description": "List every assistant/agent the project's saved provider API keys can see on a cloud provider (vapi, retell, elevenlabs, synthflow, bland), flagging those already imported into the project. Without `credential_id` every saved key for the provider is listed and each row names the key that sees it. Import one with `POST /v2/aiagents/` + `provider.configure_from_provider`, passing that row's `credential_id` as `provider.credential_id`.",
         "summary": "List assistants on a connected provider account",
         "parameters": [
           {
@@ -17607,6 +17632,14 @@
             },
             "description": "One of: vapi, retell, elevenlabs, synthflow, bland.",
             "required": true
+          },
+          {
+            "in": "query",
+            "name": "credential_id",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "List with this saved key only."
           }
         ],
         "tags": [
@@ -17643,6 +17676,60 @@
               }
             },
             "description": ""
+          }
+        }
+      }
+    },
+    "/test_framework/v2/aiagents/tags/": {
+      "get": {
+        "operationId": "aiagents-tags-retrieve",
+        "description": "Return the distinct tags set on agents in a project or organization, sorted alphabetically. Pass `project_id` or `organization_id`.",
+        "summary": "List the tags used on agents",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "project_id",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Filter by project ID"
+          },
+          {
+            "in": "query",
+            "name": "organization_id",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Filter by organization ID"
+          }
+        ],
+        "tags": [
+          "test_framework"
+        ],
+        "security": [
+          {
+            "api_key": []
+          },
+          {
+            "oauth2": []
+          },
+          {
+            "supabase_session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "description": "Sorted list of tag strings."
           }
         }
       }
@@ -17740,6 +17827,27 @@
               "type": "integer"
             },
             "description": "Page number when `page_size` is set."
+          },
+          {
+            "in": "query",
+            "name": "tags",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma-separated tags. Combined according to `tag_filter_type`."
+          },
+          {
+            "in": "query",
+            "name": "tag_filter_type",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "and",
+                "not",
+                "or"
+              ]
+            },
+            "description": "How `tags` combine: `or` (any tag, default), `and` (every tag) or `not` (none of the tags)."
           },
           {
             "in": "query",
@@ -19310,6 +19418,63 @@
             "enabled": true,
             "name": "metrics-simplify-prompt-progress-retrieve",
             "description": "Get prompt simplification progress"
+          }
+        }
+      }
+    },
+    "/test_framework/v2/metrics/tags/": {
+      "get": {
+        "operationId": "metrics-tags-retrieve",
+        "description": "List the tags used on metrics",
+        "summary": "List the tags used on metrics",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "project_id",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Filter by project ID"
+          },
+          {
+            "in": "query",
+            "name": "agent_id",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Filter by agent ID"
+          }
+        ],
+        "tags": [
+          "test_framework"
+        ],
+        "security": [
+          {
+            "api_key": []
+          },
+          {
+            "oauth2": []
+          },
+          {
+            "embedded_session": []
+          },
+          {
+            "supabase_session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "description": "Sorted list of tag strings."
           }
         }
       }
@@ -21925,6 +22090,14 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/ScenarioRestoreRequest"
+              },
+              "examples": {
+                "RestoreAPreviousVersion": {
+                  "value": {
+                    "history_id": 48213
+                  },
+                  "summary": "Restore a previous version"
+                }
               }
             },
             "application/x-www-form-urlencoded": {
@@ -29607,6 +29780,14 @@
             "type": "string",
             "readOnly": true,
             "description": "List of scenarios using this test profile"
+          },
+          "missing_keys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "readOnly": true,
+            "description": "Sorted list of test profile keys required by the scenarios in scenario_ids that are missing from this profile."
           }
         },
         "required": [
@@ -29626,13 +29807,22 @@
             "description": "Agent name. Optional when configure_from_provider is set — it's fetched from the provider.",
             "maxLength": 255
           },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "description": "Free-text labels used to group and filter. Commas are not allowed. Duplicates and blanks are dropped.",
+            "maxItems": 50
+          },
           "description": {
             "type": "string",
             "description": "\nA detailed description of what this agent does and how it should interact\nExample: \n```text\nAI agent for handling customer support inquiries and resolving technical issues\n```\n"
           },
           "project": {
             "type": "integer",
-            "description": "The project this agent belongs to"
+            "description": "The project this agent belongs to. Cannot be changed after the agent is created."
           },
           "language": {
             "enum": [
@@ -30494,7 +30684,7 @@
               "string",
               "null"
             ],
-            "description": "Agent ID for voice/inbound runs on the provider's platform. For vapi, elevenlabs, retell, synthflow, telnyx, assemblyai, smallest, and bland this is the voice agent ID (for bland it's the persona_id). Bland's pathway_id and retell's chat agent ID go in chat_agent_details.config.agent_id."
+            "description": "Agent ID for voice/inbound runs on the provider's platform. For vapi, elevenlabs, retell, synthflow, telnyx, assemblyai, smallest, and bland this is the voice agent ID (for bland it's the Bland Agent ID or persona_id). Bland's pathway_id and retell's chat agent ID go in chat_agent_details.config.agent_id."
           },
           "credentials": {
             "oneOf": [
@@ -30505,6 +30695,10 @@
                 "type": "null"
               }
             ]
+          },
+          "credential_id": {
+            "type": "integer",
+            "description": "A saved project key for this provider (vapi, retell, elevenlabs, synthflow, bland) for the agent to use, e.g. a row's credential_id from provider-assistants. Don't combine with credentials.api_key."
           },
           "chat_agent_details": {
             "oneOf": [
@@ -30659,6 +30853,13 @@
               "type": "string"
             },
             "description": "Phone numbers authorized for outbound calls (E.164 format). Example: `[\"+14155551234\", \"+14155550000\"]`"
+          },
+          "sms_senders": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Extra senders this agent texts from during a test: E.164 numbers, short codes\nor alphanumeric sender IDs.\nExample: `[\"72345\", \"+14155550000\"]`\n\nAn SMS reaching the Cekura testing number during a test is matched to that test\nby its sender. The agent's own number always matches; list here any other sender,\nsuch as the short code that delivers one-time codes."
           }
         }
       },
@@ -32741,6 +32942,62 @@
             "x-spec-enum-id": "f996e9ef7edb7fea",
             "description": "\nLanguage of the personality\n\n\n* `af` - Afrikaans\n* `ar` - Arabic\n* `bn` - Bengali\n* `bg` - Bulgarian\n* `zh` - Chinese Simplified\n* `cs` - Czech\n* `da` - Danish\n* `nl` - Dutch\n* `en` - English\n* `et` - Estonian\n* `fi` - Finnish\n* `fr` - French\n* `de` - German\n* `el` - Greek\n* `gu` - Gujarati\n* `hi` - Hindi\n* `he` - Hebrew\n* `hu` - Hungarian\n* `id` - Indonesian\n* `it` - Italian\n* `ja` - Japanese\n* `kn` - Kannada\n* `kk` - Kazakh\n* `ko` - Korean\n* `ms` - Malay\n* `ml` - Malayalam\n* `mr` - Marathi\n* `multi` - Multilingual\n* `no` - Norwegian\n* `pl` - Polish\n* `pa` - Punjabi\n* `pt` - Portuguese\n* `ro` - Romanian\n* `ru` - Russian\n* `sk` - Slovak\n* `es` - Spanish\n* `sv` - Swedish\n* `th` - Thai\n* `tr` - Turkish\n* `tl` - Tagalog\n* `ta` - Tamil\n* `te` - Telugu\n* `uk` - Ukrainian\n* `uz` - Uzbek\n* `vi` - Vietnamese"
           },
+          "transcription_languages": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "af",
+                "ar",
+                "bn",
+                "bg",
+                "zh",
+                "cs",
+                "da",
+                "nl",
+                "en",
+                "et",
+                "fi",
+                "fr",
+                "de",
+                "el",
+                "gu",
+                "hi",
+                "he",
+                "hu",
+                "id",
+                "it",
+                "ja",
+                "kn",
+                "kk",
+                "ko",
+                "ms",
+                "ml",
+                "mr",
+                "no",
+                "pl",
+                "pa",
+                "pt",
+                "ro",
+                "ru",
+                "sk",
+                "es",
+                "sv",
+                "th",
+                "tr",
+                "tl",
+                "ta",
+                "te",
+                "uk",
+                "uz",
+                "vi"
+              ],
+              "type": "string",
+              "description": "* `af` - Afrikaans\n* `ar` - Arabic\n* `bn` - Bengali\n* `bg` - Bulgarian\n* `zh` - Chinese Simplified\n* `cs` - Czech\n* `da` - Danish\n* `nl` - Dutch\n* `en` - English\n* `et` - Estonian\n* `fi` - Finnish\n* `fr` - French\n* `de` - German\n* `el` - Greek\n* `gu` - Gujarati\n* `hi` - Hindi\n* `he` - Hebrew\n* `hu` - Hungarian\n* `id` - Indonesian\n* `it` - Italian\n* `ja` - Japanese\n* `kn` - Kannada\n* `kk` - Kazakh\n* `ko` - Korean\n* `ms` - Malay\n* `ml` - Malayalam\n* `mr` - Marathi\n* `no` - Norwegian\n* `pl` - Polish\n* `pa` - Punjabi\n* `pt` - Portuguese\n* `ro` - Romanian\n* `ru` - Russian\n* `sk` - Slovak\n* `es` - Spanish\n* `sv` - Swedish\n* `th` - Thai\n* `tr` - Turkish\n* `tl` - Tagalog\n* `ta` - Tamil\n* `te` - Telugu\n* `uk` - Ukrainian\n* `uz` - Uzbek\n* `vi` - Vietnamese",
+              "x-spec-enum-id": "37f6e159d8bec11f"
+            },
+            "description": "Expected languages for automatic Scribe v3 Live recognition. Omit to preserve; [] restores defaults. Speaking and pinned recognition languages are unchanged. Not applied by Deepgram, VAPI or post-call transcription.",
+            "maxItems": 44
+          },
           "accent": {
             "type": "string",
             "readOnly": true,
@@ -32766,7 +33023,7 @@
             "type": "number",
             "minimum": 0.8,
             "maximum": 1.2,
-            "description": "\nSpeed of the voice\n"
+            "description": "\nSpeed of the voice, 0.8 to 1.2. ElevenLabs voices support only 1.0; use Cartesia for a faster or slower voice.\n"
           },
           "generation_config": {
             "type": "object",
@@ -33105,7 +33362,7 @@
                 "type": "null"
               }
             ],
-            "description": "\nConnection overrides applied on every scheduled run. Keys must match what the\nmatching run endpoint accepts, and depend on execution_mode:\n- voice: `mode`, `outbound_phone_number`, `agent_number`\n- text: `websocket_url`, `outbound_phone_number`, `agent_number`\n- sip: `sip_endpoint`\n- vapi_webrtc: `vapi_assistant_id`\n- retell_webrtc: `retell_agent_id`\n- elevenlabs: `elevenlabs_agent_id`, `elevenlabs_data`\n- livekit_v2: `livekit_data`\n- pipecat_v2: `pipecat_data`\n- every mode: `calls_per_second` (most calls started per second, a number from 0.1 to 4, e.g. 0.5 for one call every 2 seconds; unset means no limit)\nExample: `{\"livekit_data\": {\"agent_name\": \"support-agent\", \"config\": {\"greeting\": \"hi\"}}}`\n"
+            "description": "\nConnection overrides applied on every scheduled run. Keys must match what the\nmatching run endpoint accepts, and depend on execution_mode:\n- voice: `mode`, `outbound_phone_number`, `agent_number`\n- text: `websocket_url`, `outbound_phone_number`, `agent_number`\n- sip: `sip_endpoint`\n- vapi_webrtc: `vapi_assistant_id`\n- retell_webrtc: `retell_agent_id`, `retell_start_node_id`\n- elevenlabs: `elevenlabs_agent_id`, `elevenlabs_data`\n- livekit_v2: `livekit_data`\n- pipecat_v2: `pipecat_data`\n- every mode: `calls_per_second` (most calls started per second, a number from 0.1 to 4, e.g. 0.5 for one call every 2 seconds; unset means no limit)\nExample: `{\"livekit_data\": {\"agent_name\": \"support-agent\", \"config\": {\"greeting\": \"hi\"}}}`\n"
           },
           "run_as_text": {
             "type": "boolean",
@@ -33698,7 +33955,7 @@
           },
           "copy_to_project": {
             "type": "integer",
-            "description": "Destination project ID in the same organization."
+            "description": "Destination project ID in the same organization. The caller must be able to write to it: a project API key only to its own project."
           },
           "scenarios": {
             "type": "array",
@@ -34578,6 +34835,15 @@
             "description": "\nName of the metric.\nExample: `\"Customer Satisfaction\"` or `\"Appointment Booking\"`\n        ",
             "maxLength": 255
           },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "description": "Free-text labels used to group and filter. Commas are not allowed. Duplicates and blanks are dropped.",
+            "maxItems": 50
+          },
           "description": {
             "type": "string",
             "description": "\nDescription of what the metric measures.\nExample: `\"Measures how satisfied customers are with the service provided\"`\n        "
@@ -34864,6 +35130,15 @@
             "description": "\nName of the metric.\nExample: `\"Customer Satisfaction\"` or `\"Appointment Booking\"`\n        ",
             "maxLength": 255
           },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "description": "Free-text labels used to group and filter. Commas are not allowed. Duplicates and blanks are dropped.",
+            "maxItems": 50
+          },
           "description": {
             "type": "string",
             "description": "\nDescription of what the metric measures.\nExample: `\"Measures how satisfied customers are with the service provided\"`\n        "
@@ -35143,6 +35418,15 @@
             "type": "string",
             "description": "\nName of the metric.\nExample: `\"Customer Satisfaction\"` or `\"Appointment Booking\"`\n        ",
             "maxLength": 255
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "description": "Free-text labels used to group and filter. Commas are not allowed. Duplicates and blanks are dropped.",
+            "maxItems": 50
           },
           "description": {
             "type": "string",
@@ -35689,6 +35973,15 @@
             "description": "\nName of the metric.\nExample: `\"Customer Satisfaction\"` or `\"Appointment Booking\"`\n        ",
             "maxLength": 255
           },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "description": "Free-text labels used to group and filter. Commas are not allowed. Duplicates and blanks are dropped.",
+            "maxItems": 50
+          },
           "description": {
             "type": "string",
             "description": "\nDescription of what the metric measures.\nExample: `\"Measures how satisfied customers are with the service provided\"`\n        "
@@ -35957,6 +36250,15 @@
             "type": "string",
             "description": "\nName of the metric.\nExample: `\"Customer Satisfaction\"` or `\"Appointment Booking\"`\n        ",
             "maxLength": 255
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "description": "Free-text labels used to group and filter. Commas are not allowed. Duplicates and blanks are dropped.",
+            "maxItems": 50
           },
           "description": {
             "type": "string",
@@ -36687,6 +36989,15 @@
             },
             "description": "Additional credit thresholds that each trigger a one-time low credits email (e.g. [750, 500, 250]). Usage blocking uses low_credits_threshold only.",
             "maxItems": 10
+          },
+          "low_credits_notification_emails": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "email"
+            },
+            "description": "Emails that receive low credits alerts, including people outside the organization. Empty sends to organization admins.",
+            "maxItems": 20
           },
           "cronjob_low_balance_mute_days": {
             "enum": [
@@ -37672,6 +37983,62 @@
             "x-spec-enum-id": "f996e9ef7edb7fea",
             "description": "\nLanguage of the personality\n\n\n* `af` - Afrikaans\n* `ar` - Arabic\n* `bn` - Bengali\n* `bg` - Bulgarian\n* `zh` - Chinese Simplified\n* `cs` - Czech\n* `da` - Danish\n* `nl` - Dutch\n* `en` - English\n* `et` - Estonian\n* `fi` - Finnish\n* `fr` - French\n* `de` - German\n* `el` - Greek\n* `gu` - Gujarati\n* `hi` - Hindi\n* `he` - Hebrew\n* `hu` - Hungarian\n* `id` - Indonesian\n* `it` - Italian\n* `ja` - Japanese\n* `kn` - Kannada\n* `kk` - Kazakh\n* `ko` - Korean\n* `ms` - Malay\n* `ml` - Malayalam\n* `mr` - Marathi\n* `multi` - Multilingual\n* `no` - Norwegian\n* `pl` - Polish\n* `pa` - Punjabi\n* `pt` - Portuguese\n* `ro` - Romanian\n* `ru` - Russian\n* `sk` - Slovak\n* `es` - Spanish\n* `sv` - Swedish\n* `th` - Thai\n* `tr` - Turkish\n* `tl` - Tagalog\n* `ta` - Tamil\n* `te` - Telugu\n* `uk` - Ukrainian\n* `uz` - Uzbek\n* `vi` - Vietnamese"
           },
+          "transcription_languages": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "af",
+                "ar",
+                "bn",
+                "bg",
+                "zh",
+                "cs",
+                "da",
+                "nl",
+                "en",
+                "et",
+                "fi",
+                "fr",
+                "de",
+                "el",
+                "gu",
+                "hi",
+                "he",
+                "hu",
+                "id",
+                "it",
+                "ja",
+                "kn",
+                "kk",
+                "ko",
+                "ms",
+                "ml",
+                "mr",
+                "no",
+                "pl",
+                "pa",
+                "pt",
+                "ro",
+                "ru",
+                "sk",
+                "es",
+                "sv",
+                "th",
+                "tr",
+                "tl",
+                "ta",
+                "te",
+                "uk",
+                "uz",
+                "vi"
+              ],
+              "type": "string",
+              "description": "* `af` - Afrikaans\n* `ar` - Arabic\n* `bn` - Bengali\n* `bg` - Bulgarian\n* `zh` - Chinese Simplified\n* `cs` - Czech\n* `da` - Danish\n* `nl` - Dutch\n* `en` - English\n* `et` - Estonian\n* `fi` - Finnish\n* `fr` - French\n* `de` - German\n* `el` - Greek\n* `gu` - Gujarati\n* `hi` - Hindi\n* `he` - Hebrew\n* `hu` - Hungarian\n* `id` - Indonesian\n* `it` - Italian\n* `ja` - Japanese\n* `kn` - Kannada\n* `kk` - Kazakh\n* `ko` - Korean\n* `ms` - Malay\n* `ml` - Malayalam\n* `mr` - Marathi\n* `no` - Norwegian\n* `pl` - Polish\n* `pa` - Punjabi\n* `pt` - Portuguese\n* `ro` - Romanian\n* `ru` - Russian\n* `sk` - Slovak\n* `es` - Spanish\n* `sv` - Swedish\n* `th` - Thai\n* `tr` - Turkish\n* `tl` - Tagalog\n* `ta` - Tamil\n* `te` - Telugu\n* `uk` - Ukrainian\n* `uz` - Uzbek\n* `vi` - Vietnamese",
+              "x-spec-enum-id": "37f6e159d8bec11f"
+            },
+            "description": "Expected languages for automatic Scribe v3 Live recognition. Omit to preserve; [] restores defaults. Speaking and pinned recognition languages are unchanged. Not applied by Deepgram, VAPI or post-call transcription.",
+            "maxItems": 44
+          },
           "accent": {
             "type": "string",
             "readOnly": true,
@@ -37697,7 +38064,7 @@
             "type": "number",
             "minimum": 0.8,
             "maximum": 1.2,
-            "description": "\nSpeed of the voice\n"
+            "description": "\nSpeed of the voice, 0.8 to 1.2. ElevenLabs voices support only 1.0; use Cartesia for a faster or slower voice.\n"
           },
           "generation_config": {
             "type": "object",
@@ -38102,6 +38469,15 @@
             "type": "string",
             "description": "\nName of the metric.\nExample: `\"Customer Satisfaction\"` or `\"Appointment Booking\"`\n        ",
             "maxLength": 255
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "description": "Free-text labels used to group and filter. Commas are not allowed. Duplicates and blanks are dropped.",
+            "maxItems": 50
           },
           "description": {
             "type": "string",
@@ -38574,6 +38950,14 @@
             "type": "boolean",
             "description": "\nSend a webhook at the start of a run (before calls dispatch) to configure the external test sandbox\nExample: `true` or `false`\n"
           },
+          "notify_alert_webhook": {
+            "type": "boolean",
+            "description": "\nSend a webhook each time a metric alert fires\nExample: `true` or `false`\n"
+          },
+          "notify_insight_alert_webhook": {
+            "type": "boolean",
+            "description": "\nSend a webhook each time an insight alert fires\nExample: `true` or `false`\n"
+          },
           "daily_report_dashboard_ids": {
             "type": "array",
             "items": {
@@ -38887,13 +39271,22 @@
             "description": "Agent name. Optional when configure_from_provider is set — it's fetched from the provider.",
             "maxLength": 255
           },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "description": "Free-text labels used to group and filter. Commas are not allowed. Duplicates and blanks are dropped.",
+            "maxItems": 50
+          },
           "description": {
             "type": "string",
             "description": "\nA detailed description of what this agent does and how it should interact\nExample: \n```text\nAI agent for handling customer support inquiries and resolving technical issues\n```\n"
           },
           "project": {
             "type": "integer",
-            "description": "The project this agent belongs to"
+            "description": "The project this agent belongs to. Cannot be changed after the agent is created."
           },
           "language": {
             "enum": [
@@ -39238,7 +39631,7 @@
             "description": "\nExecution mode for the cron job. Choices: voice, text, sip\nExample: `\"voice\"`, `\"text\"`, or `\"sip\"`\n\n\n* `voice` - Voice\n* `text` - Text\n* `sip` - SIP\n* `vapi_webrtc` - VAPI WebRTC\n* `retell_webrtc` - Retell WebRTC\n* `elevenlabs` - ElevenLabs\n* `ello` - Ello\n* `livekit_v2` - LiveKit\n* `pipecat_v2` - Pipecat\n* `agora` - Agora"
           },
           "run_settings": {
-            "description": "\nConnection overrides applied on every scheduled run, keyed as the matching run\nendpoint accepts them. Accepted keys depend on execution_mode: voice takes\n`mode`, `outbound_phone_number`, `agent_number`; text takes `websocket_url`,\n`outbound_phone_number`, `agent_number`; sip takes `sip_endpoint`;\nvapi_webrtc takes `vapi_assistant_id`; retell_webrtc takes `retell_agent_id`;\nelevenlabs takes `elevenlabs_agent_id` and `elevenlabs_data`; livekit_v2 takes\n`livekit_data`; pipecat_v2 takes `pipecat_data`. Every mode also takes\n`calls_per_second`: the most calls each scheduled run starts per second, a number\nfrom 0.1 to 4 (e.g. 0.5 starts one call every 2 seconds); leave it out for no limit. Unsupported keys are rejected.\n"
+            "description": "\nConnection overrides applied on every scheduled run, keyed as the matching run\nendpoint accepts them. Accepted keys depend on execution_mode: voice takes\n`mode`, `outbound_phone_number`, `agent_number`; text takes `websocket_url`,\n`outbound_phone_number`, `agent_number`; sip takes `sip_endpoint`;\nvapi_webrtc takes `vapi_assistant_id`; retell_webrtc takes `retell_agent_id` and `retell_start_node_id`;\nelevenlabs takes `elevenlabs_agent_id` and `elevenlabs_data`; livekit_v2 takes\n`livekit_data`; pipecat_v2 takes `pipecat_data`. Every mode also takes\n`calls_per_second`: the most calls each scheduled run starts per second, a number\nfrom 0.1 to 4 (e.g. 0.5 starts one call every 2 seconds); leave it out for no limit. Unsupported keys are rejected.\n"
           }
         }
       },
@@ -39942,6 +40335,63 @@
             "type": "string",
             "x-spec-enum-id": "f996e9ef7edb7fea",
             "description": "\nLanguage of the personality\n\n\n* `af` - Afrikaans\n* `ar` - Arabic\n* `bn` - Bengali\n* `bg` - Bulgarian\n* `zh` - Chinese Simplified\n* `cs` - Czech\n* `da` - Danish\n* `nl` - Dutch\n* `en` - English\n* `et` - Estonian\n* `fi` - Finnish\n* `fr` - French\n* `de` - German\n* `el` - Greek\n* `gu` - Gujarati\n* `hi` - Hindi\n* `he` - Hebrew\n* `hu` - Hungarian\n* `id` - Indonesian\n* `it` - Italian\n* `ja` - Japanese\n* `kn` - Kannada\n* `kk` - Kazakh\n* `ko` - Korean\n* `ms` - Malay\n* `ml` - Malayalam\n* `mr` - Marathi\n* `multi` - Multilingual\n* `no` - Norwegian\n* `pl` - Polish\n* `pa` - Punjabi\n* `pt` - Portuguese\n* `ro` - Romanian\n* `ru` - Russian\n* `sk` - Slovak\n* `es` - Spanish\n* `sv` - Swedish\n* `th` - Thai\n* `tr` - Turkish\n* `tl` - Tagalog\n* `ta` - Tamil\n* `te` - Telugu\n* `uk` - Ukrainian\n* `uz` - Uzbek\n* `vi` - Vietnamese"
+          },
+          "transcription_languages": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "af",
+                "ar",
+                "bn",
+                "bg",
+                "zh",
+                "cs",
+                "da",
+                "nl",
+                "en",
+                "et",
+                "fi",
+                "fr",
+                "de",
+                "el",
+                "gu",
+                "hi",
+                "he",
+                "hu",
+                "id",
+                "it",
+                "ja",
+                "kn",
+                "kk",
+                "ko",
+                "ms",
+                "ml",
+                "mr",
+                "no",
+                "pl",
+                "pa",
+                "pt",
+                "ro",
+                "ru",
+                "sk",
+                "es",
+                "sv",
+                "th",
+                "tr",
+                "tl",
+                "ta",
+                "te",
+                "uk",
+                "uz",
+                "vi"
+              ],
+              "type": "string",
+              "description": "* `af` - Afrikaans\n* `ar` - Arabic\n* `bn` - Bengali\n* `bg` - Bulgarian\n* `zh` - Chinese Simplified\n* `cs` - Czech\n* `da` - Danish\n* `nl` - Dutch\n* `en` - English\n* `et` - Estonian\n* `fi` - Finnish\n* `fr` - French\n* `de` - German\n* `el` - Greek\n* `gu` - Gujarati\n* `hi` - Hindi\n* `he` - Hebrew\n* `hu` - Hungarian\n* `id` - Indonesian\n* `it` - Italian\n* `ja` - Japanese\n* `kn` - Kannada\n* `kk` - Kazakh\n* `ko` - Korean\n* `ms` - Malay\n* `ml` - Malayalam\n* `mr` - Marathi\n* `no` - Norwegian\n* `pl` - Polish\n* `pa` - Punjabi\n* `pt` - Portuguese\n* `ro` - Romanian\n* `ru` - Russian\n* `sk` - Slovak\n* `es` - Spanish\n* `sv` - Swedish\n* `th` - Thai\n* `tr` - Turkish\n* `tl` - Tagalog\n* `ta` - Tamil\n* `te` - Telugu\n* `uk` - Ukrainian\n* `uz` - Uzbek\n* `vi` - Vietnamese",
+              "x-spec-enum-id": "37f6e159d8bec11f"
+            },
+            "readOnly": true,
+            "description": "Expected languages for automatic Scribe v3 Live recognition. Omit to preserve; [] restores defaults. Speaking and pinned recognition languages are unchanged. Not applied by Deepgram, VAPI or post-call transcription.",
+            "maxItems": 44
           },
           "accent": {
             "type": "string",
@@ -40730,6 +41180,14 @@
             "type": "boolean",
             "description": "\nSend a webhook at the start of a run (before calls dispatch) to configure the external test sandbox\nExample: `true` or `false`\n"
           },
+          "notify_alert_webhook": {
+            "type": "boolean",
+            "description": "\nSend a webhook each time a metric alert fires\nExample: `true` or `false`\n"
+          },
+          "notify_insight_alert_webhook": {
+            "type": "boolean",
+            "description": "\nSend a webhook each time an insight alert fires\nExample: `true` or `false`\n"
+          },
           "daily_report_dashboard_ids": {
             "type": "array",
             "items": {
@@ -40969,6 +41427,29 @@
           "name"
         ]
       },
+      "ProviderAssistantListCredential": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "label": {
+            "type": "string"
+          },
+          "key_hint": {
+            "type": "string"
+          },
+          "is_default": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "is_default",
+          "key_hint",
+          "label"
+        ]
+      },
       "ProviderAssistantListErrorResponse": {
         "type": "object",
         "properties": {
@@ -41010,6 +41491,12 @@
               "null"
             ]
           },
+          "credential_id": {
+            "type": "integer"
+          },
+          "credential_label": {
+            "type": "string"
+          },
           "already_imported": {
             "type": "boolean"
           },
@@ -41029,12 +41516,33 @@
         "required": [
           "already_imported",
           "channel",
+          "credential_id",
+          "credential_label",
           "id",
           "imported_agent_id",
           "imported_agent_name",
           "kind",
           "name",
           "updated_at"
+        ]
+      },
+      "ProviderAssistantListKeyError": {
+        "type": "object",
+        "properties": {
+          "credential_id": {
+            "type": "integer"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "credential_id",
+          "detail"
         ]
       },
       "ProviderAssistantListResponse": {
@@ -41051,11 +41559,25 @@
             "items": {
               "$ref": "#/components/schemas/ProviderAssistantListItem"
             }
+          },
+          "credentials": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProviderAssistantListCredential"
+            }
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProviderAssistantListKeyError"
+            }
           }
         },
         "required": [
           "assistants",
           "count",
+          "credentials",
+          "errors",
           "provider"
         ]
       },
@@ -41975,6 +42497,15 @@
             "readOnly": true,
             "description": "The channel index of the testing agent in the audio recording"
           },
+          "recording_start_wall_ms": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "readOnly": true,
+            "description": "Unix time in milliseconds at which the call recording starts. Null when not recorded."
+          },
           "waveform": {
             "type": "object",
             "additionalProperties": {},
@@ -42526,7 +43057,7 @@
             "items": {
               "type": "string"
             },
-            "description": "Mock tools to activate for this run. Omit to mock every configured tool; send an empty list to mock none."
+            "description": "Mock tools to activate for this run. Omit to mock every configured tool; send an empty list to mock none. Bland agents support mock tools on outbound calls only: inbound and chat runs reject a non-empty list and run with the agent's real tools when it is omitted."
           },
           "agent_version_id": {
             "type": "string",
@@ -42575,6 +43106,10 @@
           "retell_agent_id": {
             "type": "string",
             "description": "`retell_webrtc`: Retell agent ID to test. Defaults to the agent's stored assistant id."
+          },
+          "retell_start_node_id": {
+            "type": "string",
+            "description": "`retell_webrtc`: conversation flow node to start each call at, sent to Retell as `current_node_id`."
           },
           "elevenlabs_agent_id": {
             "type": "string",
@@ -44195,7 +44730,7 @@
               "string",
               "null"
             ],
-            "description": "Agent ID for voice/inbound runs on the provider's platform. For vapi, elevenlabs, retell, synthflow, telnyx, assemblyai, smallest, and bland this is the voice agent ID (for bland it's the persona_id). Bland's pathway_id and retell's chat agent ID go in chat_agent_details.config.agent_id."
+            "description": "Agent ID for voice/inbound runs on the provider's platform. For vapi, elevenlabs, retell, synthflow, telnyx, assemblyai, smallest, and bland this is the voice agent ID (for bland it's the Bland Agent ID or persona_id). Bland's pathway_id and retell's chat agent ID go in chat_agent_details.config.agent_id."
           },
           "credentials": {
             "oneOf": [
@@ -44206,6 +44741,10 @@
                 "type": "null"
               }
             ]
+          },
+          "credential_id": {
+            "type": "integer",
+            "description": "A saved project key for this provider (vapi, retell, elevenlabs, synthflow, bland) for the agent to use, e.g. a row's credential_id from provider-assistants. Don't combine with credentials.api_key."
           },
           "chat_agent_details": {
             "oneOf": [
@@ -44755,13 +45294,22 @@
             "description": "Agent name. Optional when configure_from_provider is set — it's fetched from the provider.",
             "maxLength": 255
           },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "description": "Free-text labels used to group and filter. Commas are not allowed. Duplicates and blanks are dropped.",
+            "maxItems": 50
+          },
           "description": {
             "type": "string",
             "description": "\nA detailed description of what this agent does and how it should interact\nExample: \n```text\nAI agent for handling customer support inquiries and resolving technical issues\n```\n"
           },
           "project": {
             "type": "integer",
-            "description": "The project this agent belongs to"
+            "description": "The project this agent belongs to. Cannot be changed after the agent is created."
           },
           "language": {
             "enum": [
@@ -45280,7 +45828,7 @@
             "description": "\nExecution mode for the cron job. Choices: voice, text, sip\nExample: `\"voice\"`, `\"text\"`, or `\"sip\"`\n\n\n* `voice` - Voice\n* `text` - Text\n* `sip` - SIP\n* `vapi_webrtc` - VAPI WebRTC\n* `retell_webrtc` - Retell WebRTC\n* `elevenlabs` - ElevenLabs\n* `ello` - Ello\n* `livekit_v2` - LiveKit\n* `pipecat_v2` - Pipecat\n* `agora` - Agora"
           },
           "run_settings": {
-            "description": "\nConnection overrides applied on every scheduled run, keyed as the matching run\nendpoint accepts them. Accepted keys depend on execution_mode: voice takes\n`mode`, `outbound_phone_number`, `agent_number`; text takes `websocket_url`,\n`outbound_phone_number`, `agent_number`; sip takes `sip_endpoint`;\nvapi_webrtc takes `vapi_assistant_id`; retell_webrtc takes `retell_agent_id`;\nelevenlabs takes `elevenlabs_agent_id` and `elevenlabs_data`; livekit_v2 takes\n`livekit_data`; pipecat_v2 takes `pipecat_data`. Every mode also takes\n`calls_per_second`: the most calls each scheduled run starts per second, a number\nfrom 0.1 to 4 (e.g. 0.5 starts one call every 2 seconds); leave it out for no limit. Unsupported keys are rejected.\n"
+            "description": "\nConnection overrides applied on every scheduled run, keyed as the matching run\nendpoint accepts them. Accepted keys depend on execution_mode: voice takes\n`mode`, `outbound_phone_number`, `agent_number`; text takes `websocket_url`,\n`outbound_phone_number`, `agent_number`; sip takes `sip_endpoint`;\nvapi_webrtc takes `vapi_assistant_id`; retell_webrtc takes `retell_agent_id` and `retell_start_node_id`;\nelevenlabs takes `elevenlabs_agent_id` and `elevenlabs_data`; livekit_v2 takes\n`livekit_data`; pipecat_v2 takes `pipecat_data`. Every mode also takes\n`calls_per_second`: the most calls each scheduled run starts per second, a number\nfrom 0.1 to 4 (e.g. 0.5 starts one call every 2 seconds); leave it out for no limit. Unsupported keys are rejected.\n"
           }
         },
         "required": [
@@ -46205,6 +46753,10 @@
           "retell_agent_id": {
             "type": "string",
             "description": "Retell agent ID to test against. Overrides the agent's stored assistant_id for this run."
+          },
+          "retell_start_node_id": {
+            "type": "string",
+            "description": "Conversation flow node to start each call at, sent to Retell as `current_node_id`. Leave out to start at the agent's start node."
           }
         }
       },
@@ -47426,9 +47978,19 @@
         "type": "object",
         "description": "Synthflow provider configuration.",
         "properties": {
+          "synthflow_region": {
+            "enum": [
+              "global",
+              "us",
+              "eu"
+            ],
+            "type": "string",
+            "x-spec-enum-id": "a4e25632dab82f4f",
+            "description": "Synthflow workspace region. 'global' uses api.synthflow.ai, 'us' uses api.us.synthflow.ai, and 'eu' uses api.eu.synthflow.ai. Defaults to 'global'.\n\n* `global` - global\n* `us` - us\n* `eu` - eu"
+          },
           "synthflow_base_url_override": {
             "type": "string",
-            "description": "Optional custom base URL for Synthflow API, e.g. for EU residency. Leave empty to use the default endpoint."
+            "description": "Optional custom Synthflow API base URL. Takes precedence over synthflow_region when set."
           }
         },
         "title": "Synthflow"

@@ -2,7 +2,7 @@
 title: "Cisco Webex Integration"
 sidebarTitle: "Cisco Webex"
 icon: "/images/providers/cisco.svg"
-description: "Test a Webex Contact Center voice agent by calling its number, see Webex's own transcript on every result, and import production calls automatically."
+description: "Test a Webex Contact Center voice agent by calling its number, import its AI agent's prompt from AI Agent Studio, see Webex's own transcript and the AI agent's tool calls on every result, and import production calls automatically."
 ---
 
 import { CopyPageButton } from "/snippets/copy-page-button.mdx";
@@ -15,7 +15,9 @@ Cekura tests Webex Contact Center voice agents over the phone: it calls your age
 
 Connect Webex with one sign-in from a Contact Center administrator, and Cekura also:
 
+- imports a Webex AI Agent Studio agent's prompt, name, language and who speaks first with **Reconfigure**, and keeps the prompt in sync;
 - finds the Webex interaction behind each test call and shows Webex's transcript and interaction ID on the result;
+- for a Webex AI Agent Studio agent, shows the tool calls the AI agent made during each test call and each imported production call;
 - imports your production calls automatically, with **Auto-fetch Production Calls**.
 
 <Note>
@@ -26,6 +28,7 @@ Webex agents are tested over the phone only. Chat testing is not available for W
 
 - A Webex Contact Center voice agent reachable on a phone number.
 - A Webex account with Contact Center administrator access, to connect Webex.
+- For an AI Agent Studio agent's tool calls and conversation: the same account needs **Decrypt access** in AI Agent Studio. Being a Studio administrator is not enough on its own. See [Turn on Decrypt access](#turn-on-decrypt-access).
 - For Webex transcripts and recordings: recording and transcription turned on in Webex Contact Center for the calls you test. Webex keeps a recording only where recording is enabled for the tenant or queue, and a transcript only where a transcription feature is enabled.
 
 ## Connect Webex in Cekura
@@ -54,11 +57,13 @@ Webex agents are tested over the phone only. Chat testing is not available for W
   <Step title="Check the connection">
     On the agent's page, **Integration Settings** shows **Connected** with your Webex organization and the account that connected it. If the sign-in didn't start, click **Connect Webex** there.
 
+    If that account has no Decrypt access in AI Agent Studio, the card also shows a warning naming the account. See [Turn on Decrypt access](#turn-on-decrypt-access).
+
     <img src="/images/cisco-webex/webex-connected.png" width="366" alt="Webex connection showing Connected, the organization and admin account, and the Auto-fetch Production Calls switch" />
   </Step>
 </Steps>
 
-Cekura asks Webex for read-only access: the signed-in user's identity, your organization, and your Contact Center configuration, interactions, recordings and transcripts. The permissions requested are `spark:people_read`, `spark:organizations_read` and `cjp:config_read`.
+Cekura asks Webex for read-only access: the signed-in user's identity, your organization, and your Contact Center configuration, interactions, recordings and transcripts. The permissions requested are `spark:people_read`, `spark:organizations_read` and `cjp:config_read`. With the same sign-in, Cekura reads your AI Agent Studio call sessions for the AI agent's tool calls and conversation.
 
 ### Connection status
 
@@ -71,6 +76,51 @@ Cekura asks Webex for read-only access: the signed-in user's identity, your orga
 
 Click **Disconnect** to remove Cekura's access to your Webex organization.
 
+### Turn on Decrypt access
+
+AI Agent Studio shows call sessions only to users with **Decrypt access**, including its administrators. Without it, Cekura can't read the AI agent's tool calls or conversation, and the Webex card in Cekura shows a warning naming the account that connected Webex.
+
+A Webex full administrator can turn it on:
+
+<Steps>
+  <Step title="Open the teammates list">
+    In AI Agent Studio, click the user icon, then **Enterprise Profile** → **Teammates**.
+  </Step>
+
+  <Step title="Turn on Decrypt access">
+    Click **Modify** next to the account that connected Webex, turn on **Decrypt access**, and click **Modify**.
+  </Step>
+</Steps>
+
+You don't need to reconnect Webex. The warning clears when you come back to the agent's page in Cekura.
+
+## Import the prompt from AI Agent Studio
+
+For an agent built in Webex AI Agent Studio, Cekura can fill in the agent from it, so you don't paste the prompt yourself.
+
+<Steps>
+  <Step title="Pick the AI agent">
+    Once Webex shows **Connected**, the Webex card under **Integration Settings** lists your organization's AI Agent Studio agents under **AI agent**. Pick the one your number reaches. Cekura saves the choice right away.
+  </Step>
+
+  <Step title="Reconfigure">
+    Click **Reconfigure** at the top of the agent's page and confirm. Cekura imports:
+
+    - **Prompt**: the AI agent's goal and instructions, as the agent description.
+    - **Name**: only if the agent has no name in Cekura.
+    - **Language**: the AI agent's default language, for example English for `en-US`.
+    - **Who speaks first**: the AI agent, when it has a first message or plays an AI disclosure message.
+  </Step>
+</Steps>
+
+Reconfigure also turns on **Auto-sync Prompts** under **Integration Settings**, which refreshes the prompt from AI Agent Studio every 5 minutes. If Webex refuses the connection's sign-in, auto-sync turns off until you reconnect Webex.
+
+The phone number stays the one under **Telephony Settings**: AI Agent Studio agents have none, since the number is set in Contact Center routing. Tools and knowledge-base files are not imported.
+
+<Note>
+Webex agents are imported into an agent that already exists, because Webex is connected after the agent is created. **Import agents** on the Agents page, and importing while creating an agent, don't support Webex.
+</Note>
+
 ## Run a test
 
 Open an evaluator, click **Run**, and start the run using the **Telephony** connection. Cekura calls your agent's number and plays the scenario as the caller.
@@ -79,13 +129,28 @@ When Webex is connected, Cekura looks up the Webex interaction after the call en
 
 The result then shows:
 
-- **Provider Transcript**: the conversation as Webex transcribed it. Your Webex agent is labeled **Main Agent** and Cekura's caller **Testing Agent**. **Cekura Transcript** keeps Cekura's own transcript, and **Compare** shows them side by side.
+- **Provider Transcript**: for an AI Agent Studio agent, the AI agent's own record of the call from AI Agent Studio (see [AI agent transcripts](#ai-agent-transcripts)); otherwise the conversation as Webex Contact Center transcribed it. Your Webex agent is labeled **Main Agent** and Cekura's caller **Testing Agent**. **Cekura Transcript** keeps Cekura's own transcript, and **Compare** shows them side by side.
 - **Provider Call ID**: the Webex interaction ID, so you can find the call in Webex.
+- **Tool calls**, for an AI Agent Studio agent: each action the AI agent ran, with its name and inputs, in place among the conversation turns. Webex keeps no output for most actions that succeed, so a result line usually appears only when an action failed.
 
 <img src="/images/cisco-webex/provider-transcript.png" alt="Test result showing the Webex interaction ID and the Webex transcript under Provider Transcript" />
 
+### AI agent transcripts
+
+For a call handled by an AI Agent Studio agent, Cekura reads the AI agent's conversation from AI Agent Studio and shows it as the **Provider Transcript**. It is what the AI agent heard and said, word for word: Webex Contact Center masks digits (a phone number reads `2***********`) and often keeps no transcript of AI agent calls at all. Contact Center's transcript is used only when AI Agent Studio returned no conversation.
+
+When Contact Center kept no transcript, Cekura pairs a test call with its Webex interaction by start time and length, and the AI Agent Studio conversation also tells parallel test calls apart.
+
 <Note>
-If Webex is not connected, or Webex has no transcript for the call, the result shows Cekura's own transcript.
+AI Agent Studio protects each conversation, so reading one unlocks it. Studio records each unlock in its audit log as **View interaction transcript**, under the account that connected Webex: one entry per AI agent call, for Cekura's test calls and for production calls it imports with **Auto-fetch Production Calls**. Calls a human agent handled are not unlocked.
+</Note>
+
+<Tip>
+Test calls that play the same scenario from the same Cekura number say nearly the same words. When you run many of them at once, turn on **Randomize** in the run settings so each call comes from a different phone number and is paired by its number.
+</Tip>
+
+<Note>
+If Webex is not connected, or neither Contact Center nor AI Agent Studio supplied the conversation, the result shows Cekura's own transcript, with the AI agent's tool calls when Cekura found them.
 </Note>
 
 ## Monitor production calls
@@ -93,6 +158,7 @@ If Webex is not connected, or Webex has no transcript for the call, the result s
 Turn on **Auto-fetch Production Calls** under **Integration Settings** once Webex is connected, and save the agent. Every 30 seconds, Cekura imports ended Webex Contact Center phone calls to or from the number under **Telephony Settings**, and runs your metrics on them.
 
 - Each imported call includes Webex's transcript and recording when Webex has them, plus the queue, entry point and Webex agent that handled it.
+- For a call handled by an AI Agent Studio agent, the conversation comes from AI Agent Studio, word for word, as for [test calls](#ai-agent-transcripts), with the tool calls the AI agent made in place among the turns. Both need [Decrypt access](#turn-on-decrypt-access).
 - Calls between your number and Cekura's test numbers are skipped, so test calls are not imported again.
 - A call appears a few minutes after it ends.
 
@@ -105,9 +171,13 @@ If Webex has no recording or transcript for a call, Cekura still imports the cal
 - **Webex did not authorize the connection**: sign in with an account that has Contact Center administrator access and accept the request, then click **Connect Webex** to try again.
 - **No Webex Contact Center datacenter recognises this organization**: the account that signed in is not a Contact Center administrator, or the organization has no Contact Center. Sign in with a Contact Center administrator account.
 - **Webex rejected the authorization code**: the sign-in expired or was already used. Click **Connect Webex** again.
-- **This Webex organization is already connected to a different Cekura organization**: a Webex organization can be connected to one Cekura organization only. Disconnect it there, or contact Cekura support.
 - **No Webex transcript on a result**: check that Webex shows **Connected**, that the number under **Telephony Settings** is the one Cekura called, and that Webex records and transcribes calls on that number's queue. The transcript can take a couple of minutes after the call.
 - **Production calls are not imported**: check that **Auto-fetch Production Calls** is on, Webex shows **Connected**, and the number under **Telephony Settings** matches your agent's number in Webex.
+- **"… has no Decrypt access in AI Agent Studio", or no tool calls on a result or imported call**: the account that connected Webex can't read AI Agent Studio's call sessions. [Turn on Decrypt access](#turn-on-decrypt-access) for it, or reconnect Webex with an account that has it.
+- **Tool calls show inputs but no result**: Webex keeps no output for most actions that succeed, so a result usually appears only when an action fails.
+- **Parallel test calls are not paired**: if the calls came from one Cekura number and played the same scenario, their words can be too alike to tell apart. Turn on **Randomize** in the run settings and run them again.
+- **The AI agent list says AI Agent Studio rejected the Webex sign-in**: the account that connected Webex can't open AI Agent Studio. Reconnect Webex with an account that can.
+- **Reconfigure fails with "No AI Agent Studio agent with ID …"**: the AI agent was deleted or belongs to another Webex organization. Pick an AI agent from the list again.
 
 ## Configure through the API
 
@@ -128,4 +198,6 @@ Create the agent through the [API](/api-reference/test_framework/create-agent) w
 }
 ```
 
-Connecting Webex needs a browser sign-in, so open the agent in Cekura and click **Connect Webex**. The agent's `provider.credentials.connection` field then reports the connection, with `status`, `org_name`, `connected_by` and `refresh_token_expires_at`. Turn on production-call import with `provider.auto_import_calls: true` once Webex is connected.
+Connecting Webex needs a browser sign-in, so open the agent in Cekura and click **Connect Webex**. The agent's `provider.credentials.connection` field then reports the connection, with `status`, `org_name`, `connected_by`, `refresh_token_expires_at` and `studio_decrypt_access` (`true` or `false` for whether that account has Decrypt access in AI Agent Studio, `null` when unknown). Turn on production-call import with `provider.auto_import_calls: true` once Webex is connected.
+
+To import the prompt through the API, set `provider.agent_id` to the AI Agent Studio agent ID and call [Auto-fetch Agent V3](/api-reference/test_framework/auto-fetch-agent-v3). `provider.auto_sync_prompt` turns syncing on or off.

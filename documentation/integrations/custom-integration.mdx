@@ -29,8 +29,9 @@ The custom integration feature allows you to send call transcripts from your own
 
 1. Create or edit an agent in the Cekura dashboard
 2. Set the transcript provider to "Custom"
-3. Copy the webhook URL provided by Cekura
-4. Note your API key for authentication
+3. Turn on **Send Post Conversation Metadata**. Without it, Cekura still accepts your webhook with a `202` but never attaches the call to a run. See [Webhook returns 202 but runs get no transcript](#webhook-returns-202-but-runs-get-no-transcript).
+4. Copy the webhook URL provided by Cekura
+5. Note your API key for authentication
 
 <Note>
 **One webhook URL per project:** Cekura provides a single webhook URL per project. If you need separate webhook destinations for different environments (e.g., development vs. production), create separate projects in Cekura — each project gets its own webhook URL and API key. This is the recommended approach for environment isolation.
@@ -278,6 +279,19 @@ If your webhook integration isn't working as expected:
 - Verify the `agent_id` is an integer, not a string (required unless each call includes a `run_id`)
 - Check that phone numbers follow the correct format (+ followed by digits, max 15 chars)
 - Ensure `messages` is an array with dictionaries containing role and content fields
+
+### Webhook returns 202 but runs get no transcript
+
+A `202` only confirms that Cekura received the payload. Cekura matches it to a run, and attaches its transcript and tool calls, only when **Send Post Conversation Metadata** is on for the agent. Turn it on in the agent's settings, or through the API:
+
+```bash
+curl -X PATCH "https://api.cekura.ai/test_framework/v2/aiagents/{agent_id}/" \
+  -H "X-CEKURA-API-KEY: $CEKURA_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"provider": {"type": "custom", "send_post_conversation_metadata": true}}'
+```
+
+Runs that start after you turn it on are matched as usual.
 
 ## Mock Tools (optional)
 

@@ -16,7 +16,7 @@ import openapi_mcp_server as srv
         ("vm.cekura.ai", None, "vm.cekura.ai"),
         ("vm.cekura.ai:443", "https://api.cekura.ai", "vm.cekura.ai"),
         ("api.cekura.ai", None, "api.cekura.ai"),
-        ("api.cekura.ai", "https://test.cekura.ai/", "test.cekura.ai"),
+        ("api.cekura.ai", "https://api.in.cekura.ai/", "api.in.cekura.ai"),
     ],
 )
 def test_tool_call_selects_backend_from_raw_host(monkeypatch, host, override, expected_host):

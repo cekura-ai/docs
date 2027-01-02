@@ -67,8 +67,26 @@ request_base_url: ContextVar[str] = ContextVar('request_base_url', default=None)
 # wires its conversation_id here). Per-call `_meta["com.cekura/conversation_id"]`
 # wins when both are present.
 request_conversation_id: ContextVar[str] = ContextVar('request_conversation_id', default=None)
-# X-CEKURA-BASE-URL override is only allowed when explicitly enabled (dev/staging only)
+# X-CEKURA-BASE-URL is ignored unless this is enabled.
 _ALLOW_BASE_URL_OVERRIDE = os.environ.get("ALLOW_BASE_URL_OVERRIDE", "").lower() in ("1", "true", "yes")
+
+
+def _normalize_backend(url: str) -> str:
+    return url.strip().rstrip("/").lower()
+
+
+# The only backends X-CEKURA-BASE-URL may select. This server calls the chosen
+# address itself and returns the response, so values are compared whole and
+# anything else is refused. ALLOWED_BASE_URLS adds more, separated by commas.
+_ALLOWED_BACKENDS = frozenset(
+    ["https://api.cekura.ai", "https://api.in.cekura.ai", "https://api.eu.cekura.ai"]
+    + [_normalize_backend(url) for url in os.environ.get("ALLOWED_BASE_URLS", "").split(",") if url.strip()]
+)
+
+
+class BackendNotAllowedError(ValueError):
+    """X-CEKURA-BASE-URL names a backend this server may not call."""
+
 
 MCP_ISSUER_URL = os.environ.get("MCP_ISSUER_URL", "https://api.cekura.ai")
 MCP_SERVER_URL = os.environ.get("MCP_SERVER_URL", "https://api.cekura.ai/mcp")
@@ -1038,6 +1056,23 @@ def _vm_backend_base_url(headers) -> Optional[str]:
     return None
 
 
+def _requested_backend(headers) -> Optional[str]:
+    """The backend X-CEKURA-BASE-URL selects, or None when it selects nothing.
+
+    A backend outside the list is an error, not a fallback: the caller's request
+    would otherwise reach a different environment than the one it named.
+    """
+    if not _ALLOW_BASE_URL_OVERRIDE:
+        return None
+    requested = _normalize_backend(headers.get("X-CEKURA-BASE-URL") or "")
+    if not requested:
+        return None
+    if requested not in _ALLOWED_BACKENDS:
+        logger.warning("Refused X-CEKURA-BASE-URL: %r is not an allowed backend", requested[:120])
+        raise BackendNotAllowedError("X-CEKURA-BASE-URL is not an allowed backend")
+    return requested
+
+
 def get_request_base_url() -> Optional[str]:
     """Resolve the current call's backend, pinning VM-host calls to the VM API."""
     try:
@@ -1049,11 +1084,7 @@ def get_request_base_url() -> Optional[str]:
         vm_base_url = _vm_backend_base_url(headers)
         if vm_base_url:
             return vm_base_url
-        if _ALLOW_BASE_URL_OVERRIDE:
-            override = headers.get("X-CEKURA-BASE-URL") or headers.get("x-cekura-base-url")
-            if override:
-                return override.rstrip("/")
-        return server_config.base_url if server_config else None
+        return _requested_backend(headers) or (server_config.base_url if server_config else None)
     return request_base_url.get() or (server_config.base_url if server_config else None)
 
 
@@ -1424,16 +1455,15 @@ def main():
                     has_api_key = True
 
                 # VM-host requests must stay on the VM API even when overrides are enabled.
-                vm_base_url = _vm_backend_base_url(request.headers)
-                if vm_base_url:
-                    reset_tokens.append((request_base_url, request_base_url.set(vm_base_url)))
-                elif _ALLOW_BASE_URL_OVERRIDE:
-                    base_url_override = request.headers.get('X-CEKURA-BASE-URL') or request.headers.get('x-cekura-base-url')
-                    if base_url_override:
-                        reset_tokens.append((
-                            request_base_url,
-                            request_base_url.set(base_url_override.rstrip("/")),
-                        ))
+                try:
+                    backend = _vm_backend_base_url(request.headers) or _requested_backend(request.headers)
+                except BackendNotAllowedError as e:
+                    return JSONResponse(
+                        {"error": "invalid_request", "error_description": str(e)},
+                        status_code=400,
+                    )
+                if backend:
+                    reset_tokens.append((request_base_url, request_base_url.set(backend)))
 
                 # Connection-level conversation identifier (e.g. set by the Cekura
                 # sandbox at sandbox start). Per-call ``_meta`` overrides this.

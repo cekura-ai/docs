@@ -267,6 +267,8 @@ The server provides 84 tools across two main groups:
 | `CEKURA_BASE_URL` | No | `https://api.cekura.ai` | Cekura API base URL (override for staging/dev) |
 | `CEKURA_OPENAPI_SPEC_PATH` | No | `../openapi.json` | Path to OpenAPI spec (relative to `cekura-mcp-server/`) |
 | `CEKURA_MAX_TOOLS` | No | - | Max tools to register (for testing) |
+| `ALLOW_BASE_URL_OVERRIDE` | No | off | Let clients choose the backend with the `X-CEKURA-BASE-URL` header |
+| `ALLOWED_BASE_URLS` | No | - | Comma-separated backends the header may choose, besides `https://api.cekura.ai`, `https://api.in.cekura.ai` and `https://api.eu.cekura.ai`. Any other value gets a 400 |
 
 **Note:** All configuration is optional. The set of registered tools is determined by the `x-mcp-expose: true` marker on each operation in `openapi.json`.
 
